@@ -1,0 +1,83 @@
+luminavale.com — 长尾关键词 → 页面 映射表（第二批 §3 / §3 补充）
+生成时间：2026-11-27　｜　配套文件：keyword-map.csv（逐词明细，3,347 行，Excel 可直接开）
+
+== 一、词源与处理 ==
+1) KP CSV：1,082 行 → 剔除 21 行纯数字垃圾（奖金金额被当词抓进来）→ 1,061 个可用词。
+2) 抓取反推：Google 自动补全（25 个种子词 + 字母/数字扩展，gl=ph）拿到 2,297 个真实搜索词；
+   与 KP 去重后新增 2,265 个。合计 3,347 个不重复词。
+3) 竞品结构反推（只取 URL 与标题里的词，未抄任何正文）：
+   · lottopcso.com：4 个 sitemap 里 4,001 条 slug，主模板 = {彩种}-result-{月}-{日}、pcso-lotto-result-{月}-{日}、
+     swertres-hearing-{月}-{日}、{彩种}-result-today-{月}-{日}-2pm-5pm-9pm-draw；
+     另外大量使用 6/42~6/58 的别名（mega / grand / super / ultra）。
+   · 3dresult.ph：只有 12 个静态页 + /summary/{年}/{月}/{日}/ 日期页，结构极薄，不足为惧。
+   · GMA：/news/lotto/results/2d2pm-{日期}/ 这种「彩种+场次+日期」逐日拆页，验证了场次页方向。
+4) 合并后逐词判定：已有页覆盖 / 需新建 / 待验证 / 跳过。判定结果全部在 CSV 里，每条都有目标 URL 和理由。
+
+== 二、结论数字 ==
+· 已有页覆盖（不新建）：2777 个词（其中 KP 高价值词 751 个）
+· 需要新建页：40 个词，收敛到 7 个 URL
+· 待验证（抓取词，无 KP 量级）：183 个，本轮不建页，等 GSC 实际查询数据再说
+· 跳过：347 个词（明细见第五节）
+
+== 三、建议新建的 7 个页面 ==
+
+1) /9pm-lotto-result-today/　7 个词，KP 合计 1,060,550/月 ← 最优先
+   9pm lotto result today(500,000)、lotto result 9pm today(500,000)、pcso result today 9pm(50,000)、
+   pcso lotto result today 9pm、pcso live draw 9pm today、live lotto draw 9pm today、pcso live lotto draw tonight 9pm
+   内容：当天 9PM 场全部彩种（Swertres / EZ2 / 4D / 6D + 当晚有开奖的 6 字头）结果汇总 + 9PM 场次表 + 近 14 天 9PM 历史；
+   与 /swertres-result-9pm/、/ez2-result-9pm/ 及 9 张彩种结果页双向互链。数据齐全，不是空壳。
+
+2) /pcso-lotto-results-by-date/　2 个词，KP 合计 100,000/月
+   pcso lotto result by date、pcso lotto results by date
+   内容：按年→月的全量归档索引（35 个月份页 + 1,050 日期页入口），带最新几期摘要。补上现在站里没有的「按日期找结果」枢纽。
+
+3) /swertres-result-history/　1 个词，KP 50,000/月
+   previous result swertres（另有 20+ 个抓取词：3d lotto result history / by date / summary / 2025…）
+   内容：Swertres 全量历史（按年月分组，最新在上）+ 每页链回对应日期页；不是薄页。
+
+4) /lotto-hearing-today/　4 个词，KP 合计 11,000/月
+   lotto hearing today、pcso hearing today、lotto hearing、lotto hearing number
+   内容：hearing 汇总枢纽，链 Swertres / EZ2 两个 hearing 页，写清 hearing 是什么、怎么算、明确标注非官方预测（不混进开奖结果）。
+
+5) /5pm-lotto-result-today/　2 个词，KP 合计 10,000/月
+6) /2pm-lotto-result-today/　2 个词，KP 合计 5,500/月
+   内容：与 9PM 页同模板，覆盖 Swertres + EZ2 的 5PM / 2PM 场次；三个场次页 + 两个彩种场次页互相串成一组。
+
+7) /6-49-lotto-result-history/　22 个词，KP 合计 1,550/月（单词量小、但同族词最多）
+   649 past results / previous winning numbers / list of 649 winning numbers 等 22 个变体
+   内容：6/49 全量历史 + 月份索引。之所以单独建：6/49 是全站第二大彩种词群（KP 里 300+ 个变体），历史类词目前没有落点。
+
+合计新增 7 个 URL，其余 2,777 个词全部由现有 1,332 个页面承接，不动任何老 URL。
+
+== 四、不新建页但要改内容的（别名覆盖） ==
+KP 里有一批用别名搜的词，量不小，但单独建页会跟现有页近似重复（brief 红线）：
+· grand lotto result 等 → 6/55（Grand Lotto）→ 落地 /6-55-lotto-result/
+· super lotto → 6/49（Super Lotto）→ /6-49-lotto-result/
+· ultra lotto → 6/58（Ultra Lotto）→ /6-58-lotto-result/
+· mega lotto → 6/45（Mega Lotto）→ /6-45-lotto-result/
+做法：在这 4 张页面的标题副行、首段和奖金段里各加一句「Also known as Grand Lotto 6/55」这类别名表述，
+不改 URL、不新建页。这样别名词落在这 4 页上，不会产生重复页。
+
+== 五、跳过的 347 个词（为什么不建） ==
+· 242 个：0 月搜索量（brief §3 红线：不建页）
+· 44 个：非菲律宾市场
+· 21 个：数字垃圾（奖金金额被误抓成词）
+· 16 个：导航型/竞品域名，不是内容需求
+· 10 个：STL 无数据源（brief §7 明确不做）
+· 7 个：投注/购票引导（brief §7 红线：不写下注、不在哪买）
+· 4 个：该彩种无 hearing 数据源
+· 3 个：与本站主题无关
+
+说明两点：
+· 「0 月搜索量」按 brief §3 红线一个都不建；其中不少是极长尾的口语变体，建了就是零曝光薄页（C 组 milhar 的教训）。
+· STL 相关虽然有点量（stl swertres result today 5,000 等），但没有稳定数据源，按 brief §7 全部不做。
+
+== 六、抓取执行说明 ==
+· 竞品只取了 sitemap + 页面 URL/标题，未抓取、未复制其正文、FAQ、表格文案；频率控制在每个域 1～4 个请求。
+· Google 相关搜索 / People also ask 的 SERP 页面反爬较硬，未强行抓；改用自动补全接口（2,297 词）覆盖用户真实问法。
+· 被抓取的 183 个词没有 KP 量级，标成「待验证（暂不建）」，等上线后拿 GSC 的实际查询数据再决定是否单独建页。
+
+== 七、等你确认的两件事 ==
+1) 上面 7 个新页是否全建（我的建议：全建；9pm 和 by-date 两个优先，其余 5 个同模板，成本很低）
+2) 4 张 6 字头页面加别名段落，是否同意（不改 URL）
+确认后我按这张表批量生成，然后重建、自检、390px 手机端检测、重新打包部署。

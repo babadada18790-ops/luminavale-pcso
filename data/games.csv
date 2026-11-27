@@ -1,0 +1,10 @@
+game,game_name,draw_days,draw_times,picks,range,min_jackpot_php
+swertres,Swertres (3D Lotto),,14:00 17:00 21:00,3,0-9,
+ez2,EZ2 (2D Lotto),,14:00 17:00 21:00,2,1-31,
+6-58,Ultra Lotto 6/58,Tue Fri Sun,21:00,6,1-58,75000000
+6-55,Grand Lotto 6/55,Mon Wed Sat,21:00,6,1-55,45000000
+6-49,Super Lotto 6/49,Tue Thu Sun,21:00,6,1-49,25000000
+6-45,Mega Lotto 6/45,Mon Wed Fri,21:00,6,1-45,15000000
+6-42,Lotto 6/42,Tue Thu Sat,21:00,6,1-42,10000000
+6d,6D Lotto,Tue Thu Sat,21:00,6,0-9,
+4d,4D Lotto,Mon Wed Fri,21:00,4,0-9,

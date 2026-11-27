@@ -1,0 +1,73 @@
+name: Update results and deploy
+
+# Two crons:
+#   5,35 6-15 * * *  -> every 30 minutes between 06:05 and 15:35 UTC (14:05-23:35 PHT), covering
+#                        the 2:00 PM, 5:00 PM and 9:00 PM draws.
+#   10 16 * * *      -> 00:10 PHT sweep, catches anything published after the last window.
+
+on:
+  schedule:
+    - cron: "5,35 6-15 * * *"
+    - cron: "10 16 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "data/**"
+
+concurrency:
+  group: luminavale-deploy
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch and merge new draws
+        run: python3 update.py --verify
+
+      - name: Show update status
+        run: cat data/update-status.json
+
+      - name: Build the site
+        run: python3 build.py
+
+      - name: Run self-checks
+        run: python3 check.py
+
+      - name: Commit refreshed data
+        run: |
+          if [ -n "$(git status --porcelain data/)" ]; then
+            git config user.name "luminavale-bot"
+            git config user.email "bot@luminavale.com"
+            git add data/
+            git commit -m "data: refresh draws $(date -u +%Y-%m-%dT%H:%MZ)"
+            git pull --rebase --autostash
+            git push
+          else
+            echo "No data changes; nothing to commit."
+          fi
+
+      - name: Deploy to Cloudflare Pages
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npx --yes wrangler@3 pages deploy dist --project-name=luminavale --branch=main --commit-dirty=true
+
+      - name: Deployment skipped
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: |
+          echo "CLOUDFLARE_API_TOKEN is not set, so the build was not published."
+          echo "Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as repository secrets."
