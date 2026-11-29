@@ -19,7 +19,9 @@ import csv
 import json
 import re
 import sys
-from collections import Counter
+
+import content as C
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -390,6 +392,53 @@ def main():
             continue
         if not has(page_path, needle):
             fail("missing link {} -> {}".format(page_path, needle))
+
+    # 15. archive navigation: the two blocks that feed the month pages.
+    # These were missing once and the rebuild would have quietly dropped 5,572
+    # internal links while every other check still passed.
+    key_to_base = {g["key"]: g["base"] for g in C.GAMES}
+    bases = sorted(set(key_to_base.values()))
+    month_games = defaultdict(set)
+    day_games = defaultdict(set)
+    for row in draw_rows:
+        base = key_to_base.get(row["game"])
+        if not base:
+            continue
+        month_games[row["draw_date"][:7]].add(base)
+        day_games[row["draw_date"]].add(base)
+
+    month_pages = 0
+    for month, expected in sorted(month_games.items()):
+        year, mon = month.split("-")
+        page = DIST / "result" / year / mon / "index.html"
+        if not page.is_file():
+            fail("missing all-games month page /result/{}/{}/".format(year, mon))
+            continue
+        month_pages += 1
+        text = page.read_text(encoding="utf-8")
+        linked = {b for b in bases if '/{}-result/{}/{}/'.format(b, year, mon) in text}
+        if linked != expected:
+            fail("/result/{}/{}/: per-game month chips {} do not match the month's games {}".format(
+                year, mon, sorted(linked), sorted(expected)))
+
+    date_pages = 0
+    for day, expected in sorted(day_games.items()):
+        year, mon, dd = day.split("-")
+        page = DIST / "result" / year / mon / dd / "index.html"
+        if not page.is_file():
+            fail("missing date page /result/{}/{}/{}/".format(year, mon, dd))
+            continue
+        date_pages += 1
+        text = page.read_text(encoding="utf-8")
+        linked = {b for b in bases if '/{}-result/{}/{}/'.format(b, year, mon) in text}
+        if linked != expected:
+            fail("/result/{}/{}/{}/: month-board links {} do not match the games drawn {}".format(
+                year, mon, dd, sorted(linked), sorted(expected)))
+
+    print("month pages linked: {} (per-game chips {})".format(
+        month_pages, sum(len(v) for v in month_games.values())))
+    print("date pages linked: {} (month-board links {})".format(
+        date_pages, sum(len(v) for v in day_games.values())))
 
     print("pages checked: {}".format(page_count))
     print("sitemap urls: {}".format(len(locs)))

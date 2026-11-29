@@ -22,6 +22,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import content as C
+import month_pages
 
 ROOT = Path(__file__).resolve().parent
 DATA_FILE = ROOT / "data" / "draws.csv"
@@ -1032,6 +1033,13 @@ def build_game_result(g):
         notes_html + slot_html + extra_landing_links(g) + game_links(g),
     )
 
+    # Per-game monthly archive. The block links every month page and each month
+    # page links back here, so the archive is crawlable from both directions.
+    # The month list is derived from the data, never hard-coded.
+    body += "\n\n" + month_pages.archive_section(
+        globals(), g, month_pages.months_for(BY_GAME.get(g["key"], []))
+    )
+
     if g["key"] == "swertres":
         title = "Swertres Result Today — 3D Lotto 2PM, 5PM, 9PM"
     elif g["key"] == "ez2":
@@ -1754,6 +1762,10 @@ def build_today_page():
 def build_yesterday_page():
     path = "/pcso-lotto-results-yesterday/"
     target = TODAY - dt.timedelta(days=1)
+    # PCSO does not draw on every date, and the upstream dataset can lag a day.
+    # The chip has to point at a date page that exists, so fall back to the most
+    # recent date we actually hold rather than minting a dead /result/ URL.
+    link_day = target if target in BY_DATE else (ALL_DATES[-1] if ALL_DATES else target)
     blocks = []
     if target in BY_DATE:
         for r in BY_DATE[target]:
@@ -1781,10 +1793,10 @@ def build_yesterday_page():
         long_date(target),
         intro,
         '<div class="panel-grid">' + "".join(blocks) + "</div>" if blocks else '<div class="empty-state"><p>No draws were released on this date.</p></div>',
-        target.year,
-        target.month,
-        target.day,
-        short_date(target),
+        link_day.year,
+        link_day.month,
+        link_day.day,
+        short_date(link_day),
     )
     write_page(
         path,
@@ -1858,6 +1870,16 @@ def build_date_page(day):
         for g in C.GAMES
         if g["key"] in groups
     )
+    # One link per game drawn today, straight to that game's current month board.
+    # The board exists because the game drew inside this month (month_pages
+    # builds a page for every game/month pair that has at least one draw).
+    month_boards = " &middot; ".join(
+        '<a href="/{}-result/{}/{:02d}/">{} &mdash; {}</a>'.format(
+            g["base"], day.year, day.month, esc(g["short"]), day.strftime("%B %Y")
+        )
+        for g in C.GAMES
+        if g["key"] in groups
+    )
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
         '    <p class="eyebrow">Daily archive</p>\n'
@@ -1873,6 +1895,7 @@ def build_date_page(day):
         '    <div class="chips">{}</div>\n'
         '    <p class="muted">The <a href="/result/{}/{:02d}/">{}</a> page lists every draw date in '
         'that month, and the <a href="/result/">archive index</a> starts from the most recent.</p>\n'
+        '    <p class="muted">Monthly boards for the games drawn on this date: {}</p>\n'
         "  </div>\n</section>"
     ).format(
         short_date(day),
@@ -1888,6 +1911,7 @@ def build_date_page(day):
         day.year,
         day.month,
         day.strftime("%B %Y"),
+        month_boards,
     )
     write_page(
         path,
@@ -1925,6 +1949,16 @@ def build_month_page(year, month):
         for d in days
     )
     month_name = dt.date(year, month, 1).strftime("%B %Y")
+    # Every game that actually drew this month, in the site's game order. The
+    # target page is written by month_pages.build_all() from the same rows, so a
+    # chip can never point at a month page that does not exist.
+    game_month_chips = "".join(
+        '<a class="chip" href="/{}-result/{}/{:02d}/">{}</a>'.format(
+            g["base"], year, month, esc(g["short"])
+        )
+        for g in C.GAMES
+        if any((r["date"].year, r["date"].month) == (year, month) for r in BY_GAME.get(g["key"], []))
+    )
     crumbs = [("Home", "/"), ("Archive", "/result/"), (month_name, path)]
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
@@ -1938,8 +1972,11 @@ def build_month_page(year, month):
         '<section class="section section--tint">\n  <div class="wrap">\n'
         '    <div class="chips"><a class="chip chip--ghost" href="/result/">All months</a>'
         '<a class="chip chip--ghost" href="/pcso-lotto-results-today/">Today</a></div>\n'
+        "    <h2>This month by game</h2>\n"
+        '    <p class="section-sub">Jump straight to one game&rsquo;s {} board.</p>\n'
+        '    <div class="chips">{}</div>\n'
         "  </div>\n</section>"
-    ).format(month_name, len(days), month_name, rows_html)
+    ).format(month_name, len(days), month_name, rows_html, month_name, game_month_chips)
     write_page(
         path,
         shell(
@@ -3204,6 +3241,11 @@ def main():
     for year, month in sorted({(d.year, d.month) for d in ALL_DATES}):
         build_month_page(year, month)
     build_archive_index()
+
+    # Per-game monthly boards: /<base>-result/YYYY/MM/. One page per game per
+    # month that actually holds draws, so the archive grows on its own when a
+    # new month (or a December rollover) lands in the data.
+    month_pages.build_all(globals())
 
     build_session_pages()
     for slug in C.SLOT_AGG:

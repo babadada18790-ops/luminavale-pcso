@@ -9,10 +9,113 @@ root of this folder are the deployable site.
 
 - Domain: `luminavale.com` (Cloudflare Pages project `luminavale`)
 - Language: English, `hreflang="en-PH"`, all times in PHT (UTC+8), all prizes in PHP
-- Pages: 1,339 (9 game hubs × 6 pages, 1,050 dated archive pages, 36 month pages, 179 jackpot
-  winner pages, 6 per-slot result pages, 3 slot aggregate pages, 2 history pages, hearing hub,
-  2 hearing pages, by-date hub, claim guide, aggregate today/yesterday pages, about page, 404)
-- Coverage: 9,452 draw records from 2024-01-02 to 2026-11-26
+- Pages: 1,656 in the sitemap (1,657 HTML files with the 404). Breakdown:
+  1,051 dated archive pages, 35 all-game month pages, **315 per-game month pages**, 180 jackpot
+  winner pages, 9 game hubs, 36 game subpages (faq / prize / schedule / yesterday per game),
+  9 how-to-play pages, 6 per-slot result pages, 3 slot aggregate pages, 3 hearing pages,
+  2 history pages, 2 aggregate today/yesterday pages, the archive index, and 4 single pages
+  (home, about, prize-claim guide, results-by-date). The numbers add up to 1,656; the 404 file
+  is the 1,657th and is not in the sitemap.
+- Coverage: 9,461 draw records from 2024-01-02 to 2026-11-27
+
+---
+
+## Fourth build (2026-11-29) — per-game month pages (315 pages)
+
+The third build dropped the per-game month page generator: `build.py` no longer produced
+`/<game>-result/YYYY/MM/`, so 315 live URLs had no source behind them and any rebuild would have
+shrunk the site to 1,341 pages. This build restores them from a new module.
+
+**New module: `month_pages.py`**
+
+- `build_game_month()` writes one page per game per month at `/<base>-result/YYYY/MM/`.
+- `build_all()` is called from `build.py`'s `main()`; the month list is computed from
+  `data/draws.csv` on every build (`months_for()`), never hard-coded. A new month — including a
+  December rollover — appears by itself the first time a draw of that month is in the data.
+- A page is only written when that game has at least one published draw in that month. No empty
+  month, no borrowed numbers: months with no draw (STL, or a game that does not draw on a given
+  day) produce no page at all.
+- `archive_section()` renders the "results by month" index, used on both the game result page and
+  every month page, so the archive is crawlable from both directions.
+
+**`build.py` changes (3):**
+
+1. `import month_pages`
+2. `main()` calls `month_pages.build_all(globals())` after the month archive.
+3. `build_game_result()` appends the month index block. The live site already had those 35 links
+   per game hub; the repo copy had lost them.
+
+**Bug fixed while wiring this up:** `/pcso-lotto-results-yesterday/` linked
+`/result/<yesterday>/` unconditionally. When PCSO does not draw on that date — or the upstream
+dataset lags a day — that URL does not exist and the page shipped a dead internal link
+(`check.py` caught it). The chip now falls back to the newest date that actually has a page.
+
+**Content of each month page:** at-a-glance figures (draw count, draw days, prize or jackpot
+range and biggest jackpot, busiest/quietest draw), the full draw table for the month with every
+row linked to its date page, a number-frequency table computed from that month's draws, a
+three-paragraph reading of the board, and the month index. 2,800–7,000 words per page depending
+on the game's draw frequency.
+
+**Verification**
+
+- `python3 build.py` → 1,657 HTML files (1,656 sitemap URLs + `404.html`)
+- `python3 check.py` → ALL CHECKS PASSED, 1,656 pages, 1,656 sitemap URLs, 0 warnings
+- sitemap diff against the live site: 1,656 URLs both sides, **0 removed, 0 added** — the 315 new
+  files fill exactly the URLs that were already live
+- 9,461 table rows across the 315 month pages compared row by row with `draws.csv`: 0 mismatches
+- rollover test (6 draws injected for 2026-12-01 in a throwaway copy): 2 new month pages for the
+  two games that drew, 0 pages for the seven that did not, sitemap +4, checks still pass
+- mobile 390 px: 0 horizontal overflow on sampled month pages, game hub, date page, home
+
+Not done in this batch: nothing was pushed to `main`; the workflow stays disabled; no URL was
+changed or removed and no data was added — `data/draws.csv` still ends at 2026-11-27 because the
+upstream dataset has not published 11-28/11-29 yet.
+
+---
+
+## Fifth pass (2026-11-29) — the two archive entry points
+
+The month pages existed but the site had lost the internal links that feed them. The live pages
+still had them, so a straight deploy of the previous package would have removed 5,572 internal
+links that the archive pages earn their traffic from. Both blocks are now built exactly as the
+live HTML has them (byte-for-byte on the sampled November pages).
+
+**`build_month_page()` — "This month by game"**
+
+Every `/result/YYYY/MM/` page now ends with a "This month by game" block: an `h2`, a one-line
+`section-sub`, and one chip per game that drew that month, pointing at `/<base>-result/YYYY/MM/`.
+The chip list is derived from `BY_GAME`, the same rows `month_pages.build_all()` uses to decide
+which month pages exist, so a chip can never point at a page that was not written.
+
+**`build_date_page()` — monthly boards for the day's games**
+
+Every `/result/YYYY/MM/DD/` page now carries, under "Games drawn on this date", the line
+`Monthly boards for the games drawn on this date:` followed by one link per game drawn that day
+(`Swertres — November 2026` style), pointing at that game's board for the month.
+
+**Two alignment fixes on the month boards**
+
+- Busiest / quietest draw and biggest jackpot used to resolve ties to the *latest* draw of the
+  month, because `rows` is sorted newest-first before `max()`/`min()`. The live pages use the
+  earliest. Fixed by resolving on a chronological copy: Swertres Aug 2024 now reports Aug 5
+  (not Aug 17), 6/55 Dec 2024 reports Dec 25 (not Dec 28), matching the live pages.
+- "Slot prize" printed `PHP 4,500`; it now prints `4,500 per P10 play`.
+
+**Verification of this pass**
+
+- `python3 build.py` → 1,657 HTML files, `python3 check.py` → ALL CHECKS PASSED (1,656 pages,
+  1,656 sitemap URLs, 0 warnings)
+- (b) "This month by game": **315 / 315** expected links present across the 35 all-game month
+  pages; every page's chip set equals the games that drew that month (0 mismatches)
+- (c) date pages: **5,257 / 5,257** expected month links across 1,051 date pages; every page's
+  link set equals the games drawn that date (0 mismatches)
+- sampled blocks (`/result/2026/11/` and `/result/2026/11/27/`) compared with the live HTML:
+  identical
+- sitemap unchanged at 1,656 URLs — no URL added, renamed or removed
+- `check.py` now asserts both blocks (check 15): every all-game month page must carry the chip
+  set of the games that drew that month, and every date page the month-board links of the games
+  drawn that day. Negative test: deleting the block from `/result/2026/11/` fails the run with
+  `per-game month chips [] do not match the month's games [...]`
 
 ---
 
@@ -27,8 +130,8 @@ New pages (7):
 | URL | What is on it |
 | --- | --- |
 | `/9pm-lotto-result-today/` | Every game in the 9:00 PM slot for tonight, the 9PM schedule table (all nine games with their draw days), and the last 14 slot draw days with numbers, prize and winner count. Only games actually scheduled tonight appear as cards — a Friday shows Swertres, EZ2, 6/58, 6/45 and 4D, not the four games that do not draw that night. |
-| `/pcso-lotto-results-by-date/` | Date-first hub: the five newest draw dates with every result of the day, then every date in the archive grouped by year and month (35 month groups, 1,050 date links). Distinct from `/result/`, which stays the compact month index. |
-| `/swertres-result-history/` | All 1,050 Swertres draw days, newest first. Latest 20 days as a full table, then the complete archive grouped by month in collapsible month blocks (the two newest open by default). Every date links to its archive page. Adds per-year counts and an all-time digit frequency table labelled as past counts, not a forecast. |
+| `/pcso-lotto-results-by-date/` | Date-first hub: the five newest draw dates with every result of the day, then every date in the archive grouped by year and month (35 month groups, 1,051 date links). Distinct from `/result/`, which stays the compact month index. |
+| `/swertres-result-history/` | All 1,051 Swertres draw days, newest first. Latest 20 days as a full table, then the complete archive grouped by month in collapsible month blocks (the two newest open by default). Every date links to its archive page. Adds per-year counts and an all-time digit frequency table labelled as past counts, not a forecast. |
 | `/lotto-hearing-today/` | Hearing hub: what a hearing is, how it differs from an official result, what the two hearing pages actually show, and a comparison table pairing each hearing page with the result page for the same game. Marked unofficial at the top, in the body and in the table. |
 | `/5pm-lotto-result-today/` | 5:00 PM slot: Swertres and EZ2 results, the slot schedule table, 14 days of 5PM history, and an explanation of why no Lotto game appears in this slot. |
 | `/2pm-lotto-result-today/` | Same template for 2:00 PM: midday results, prizes, 14 days of history, and the per-slot settlement rule. |
@@ -56,7 +159,8 @@ Interlinking:
   hearing pages keep their separate links to the official result pages.
 
 Not built in this batch (per the confirmed map): the 183 "needs verification" words, the 347
-skipped words, STL (no data source), and the 324 per-game month pages (still optional).
+skipped words, STL (no data source), and the per-game month pages — those were built in the
+fourth build (2026-11-29), see above.
 
 Verification for this build:
 
@@ -64,7 +168,7 @@ Verification for this build:
 - sitemap diff vs the second package: 0 URLs removed, 7 added
 - new checks added to `check.py`: the seven pages exist and are not thin (< 250 words fails),
   every game in each slot aggregate matches the newest CSV row for that game and slot, the by-date
-  hub links all 1,050 dates and both archive directions, the Swertres history links all 1,050
+  hub links all 1,051 dates and both archive directions, the Swertres history links all 1,051
   dates and the 6/49 history links all 451 draw dates, both history pages match the CSV on their
   newest entries, each alias appears at least three times, and the bidirectional link pairs
 - mobile 390 px audit on all seven new pages plus the four alias pages: no horizontal scroll,
@@ -283,9 +387,10 @@ index.html                  the deployable site (all pages, already built)
 assets/styles.css           design tokens + layout (CSS variables, mobile first)
 assets/app.js               nav toggle + draw countdown (site works without JS)
 sitemap.xml  robots.txt  404.html  _headers  _redirects
-data/draws.csv              the result data (9,452 rows)
+data/draws.csv              the result data (9,461 rows)
 data/games.csv              game metadata as published by the dataset
 build.py                    static generator
+month_pages.py              per-game month pages (/<base>-result/YYYY/MM/)
 update.py                   fetch + validate + merge
 check.py                    pre-delivery checks
 content.py                  all editorial copy and per-game configuration
