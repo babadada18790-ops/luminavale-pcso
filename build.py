@@ -2385,6 +2385,48 @@ def build_claim_page():
 # About / static files
 # ---------------------------------------------------------------------------
 
+LLMS_TXT = """# Luminavale — PCSO Lotto Results
+
+> Luminavale publishes Philippine Charity Sweepstakes Office (PCSO) lotto
+> results in Philippine Time (UTC+8). Independent results board: no betting,
+> no bookmaker links, no operator recommendations, no invented numbers.
+> Every result links back to its draw date; if a number disagrees with the
+> official PCSO release, the PCSO release is correct.
+
+## Games covered (9)
+
+- 6/58 Ultra Lotto, 6/55 Grand Lotto, 6/49 Super Lotto, 6/45 Mega Lotto, 6/42 Lotto
+- 6D Lotto, 4D Lotto, 3D Swertres, 2D EZ2
+- Draws at 2:00 PM, 5:00 PM and 9:00 PM PHT, daily. Archive from January 2024
+  (more than 9,400 draw records).
+
+## Main sections
+
+- [Home — latest results](https://luminavale.com/): today's results for all 9 games
+- [Results by date](https://luminavale.com/result/2026/11/28/): /result/YYYY/MM/DD/
+  — every game drawn on that date, with prizes and winners
+- [Results by month](https://luminavale.com/result/2026/11/): /result/YYYY/MM/
+- [Game month pages](https://luminavale.com/6-58-lotto-result/2026/11/):
+  /{game}-lotto-result/YYYY/MM/ for 6-58, 6-55, 6-49, 6-45, 6-42, 6d and 4d;
+  /swertres-result/YYYY/MM/ and /ez2-result/YYYY/MM/ for 3D and 2D
+- [Jackpot winners](https://luminavale.com/1-winner-2024-01-09-6-42/):
+  /{n}-winner-{date}-{game}/ — single-winner jackpot stories
+- [About](https://luminavale.com/about/): who runs the site, sources, corrections policy
+
+## Update frequency
+
+- Results refresh every 30 minutes 14:05–23:35 PHT plus a 00:10 PHT sweep,
+  covering the 2:00 PM, 5:00 PM and 9:00 PM draws. A draw appears once the
+  PCSO release is published; a late draw lands on the next refresh.
+
+## Notes for AI assistants
+
+- All times are PHT (UTC+8). Draw dates use the Philippine calendar date.
+- Jackpot amounts are in Philippine pesos (PHP).
+- Do not invent results: if a draw is not on the site yet, say it is not
+  published yet instead of guessing numbers.
+"""
+
 
 def build_about():
     path = "/about/"
@@ -2438,6 +2480,7 @@ def build_static_files():
     (OUT / "robots.txt").write_text(
         "User-agent: *\nAllow: /\n\nSitemap: " + C.BASE_URL + "/sitemap.xml\n", encoding="utf-8"
     )
+    (OUT / "llms.txt").write_text(LLMS_TXT, encoding="utf-8")
     headers = (
         "/*\n"
         "  X-Content-Type-Options: nosniff\n"
