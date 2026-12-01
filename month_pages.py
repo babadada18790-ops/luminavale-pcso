@@ -445,6 +445,7 @@ def build_game_month(ctx, g, year: int, month: int, months) -> bool:
         "    <h1>{} Results: {}</h1>\n"
         '    <p class="lede">Every {} draw released in {}: {} on {}, with winning numbers, prize '
         "and winner count. Philippine time.</p>\n"
+        "    {}\n"
         '    <div class="actions"><a class="btn btn--ghost" href="/{}-result/">{} latest result</a>'
         '<a class="btn btn--ghost" href="/result/{}/{:02d}/">All games in {}</a></div>\n'
         "  </div>\n</section>\n\n"
@@ -485,6 +486,7 @@ def build_game_month(ctx, g, year: int, month: int, months) -> bool:
         esc(label),
         _plural(n, "result"),
         _plural(len(days), "draw day"),
+        ctx["updated_line"](rows[0]["stamp"]),
         g["base"],
         esc(g["short"]),
         year,
@@ -526,6 +528,7 @@ def build_game_month(ctx, g, year: int, month: int, months) -> bool:
             body,
             schemas=[breadcrumb_schema(crumbs)],
             crumbs=crumbs,
+            dates=ctx["dates_for"](rows),
         ),
         lastmod,
         "0.5",

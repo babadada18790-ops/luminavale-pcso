@@ -201,6 +201,44 @@ def iso(stamp):
     return stamp.isoformat()
 
 
+def med_date(day):
+    """'December 1, 2026' — full month name, used in titles."""
+    return day.strftime("%B ") + str(day.day) + day.strftime(", %Y")
+
+
+def dates_for(rows):
+    """(datePublished, dateModified) for a page built from draw rows.
+
+    Published is the earliest draw on the page (stable: it never moves), and
+    modified is the latest draw (moves only when a new draw lands). The build
+    time is deliberately NOT used: a rebuild with no new data must not claim
+    the page was updated.
+    """
+    if not rows:
+        return None
+    stamps = [r["stamp"] for r in rows]
+    return (min(stamps).isoformat(), max(stamps).isoformat())
+
+
+def webpage_schema(path, published, modified):
+    return {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "@id": C.BASE_URL + path,
+        "url": C.BASE_URL + path,
+        "datePublished": published,
+        "dateModified": modified,
+        "inLanguage": "en-PH",
+    }
+
+
+def updated_line(stamp):
+    """Visible freshness line, e.g. 'Updated Dec 1, 2026 at 9:00 PM PHT'."""
+    return '<p class="updated-line">Updated {} at {} PHT</p>'.format(
+        short_date(stamp.date()), fmt_time(stamp.strftime("%H:%M"))
+    )
+
+
 # ---------------------------------------------------------------------------
 # Page shell
 # ---------------------------------------------------------------------------
@@ -442,7 +480,11 @@ def fit_desc(desc):
     return desc
 
 
-def shell(path, title, desc, body, schemas=None, crumbs=None, og_type="website"):
+def shell(path, title, desc, body, schemas=None, crumbs=None, og_type="website", dates=None):
+    # dates: (datePublished, dateModified) ISO strings, or None. When given,
+    # a WebPage block carries them and og:updated_time is emitted. Evergreen
+    # pages (schedule, prizes, how-to, FAQ, hearing, claiming, about) pass
+    # None on purpose: their content does not change when a draw lands.
     desc = fit_desc(desc)
     canonical = C.BASE_URL + path
     blocks = []
@@ -453,7 +495,16 @@ def shell(path, title, desc, body, schemas=None, crumbs=None, og_type="website")
                 + json.dumps(s, ensure_ascii=False, separators=(",", ":"))
                 + "</script>"
             )
+    if dates:
+        blocks.append(
+            '<script type="application/ld+json">'
+            + json.dumps(webpage_schema(path, dates[0], dates[1]), ensure_ascii=False, separators=(",", ":"))
+            + "</script>"
+        )
     jsonld = "\n".join(blocks)
+    og_updated = (
+        '<meta property="og:updated_time" content="' + esc(dates[1]) + '">\n' if dates else ""
+    )
     crumb_html = breadcrumbs(crumbs) if crumbs else ""
     head = (
         "<!doctype html>\n"
@@ -472,6 +523,7 @@ def shell(path, title, desc, body, schemas=None, crumbs=None, og_type="website")
         '<meta property="og:title" content="' + esc(title) + '">\n'
         '<meta property="og:description" content="' + esc(desc) + '">\n'
         '<meta property="og:url" content="' + canonical + '">\n'
+        + og_updated +
         '<meta property="og:image" content="' + C.BASE_URL + '/assets/og-image.png">\n'
         '<meta property="og:image:type" content="image/png">\n'
         '<meta property="og:image:width" content="1200">\n'
@@ -607,12 +659,81 @@ def source_note():
     )
 
 
+def prize_tier_table(g):
+    """The prize-tier table for a game, identical to its /{game}-prize/ page.
+
+    Lotto games get the full Match 6/5/4/3 table with pool amounts; digit
+    games and 6D/4D get the fixed-tier list. Per-draw, per-tier winner counts
+    are NOT shown: the source data only carries the jackpot winner count, so
+    anything more specific would be invented.
+    """
+    if g["key"] in C.PRIZE_TIERS:
+        rows = []
+        for match, amount, note in C.PRIZE_TIERS[g["key"]]:
+            if amount == "Jackpot":
+                shown = "Jackpot (pari-mutuel)"
+            else:
+                shown = "<strong>&#8369;{}</strong>".format("{:,}".format(int(amount.replace(",", ""))))
+            rows.append((esc(match), shown, esc(note)))
+        return table(
+            ["Your ticket matches", "Prize", "How it is paid"],
+            rows,
+            caption="{} prize tiers (Match 5 and Match 4 are shared pools)".format(g["name"]),
+        )
+    if g["kind"] == "lotto":
+        tiers = [("Exact order", "Prize pool for the draw, shared between the winning tickets")]
+    else:
+        tiers = [
+            ("Straight", "Exact order match, fixed prize per P10 play"),
+            ("Rambolito / Rambol", "Any order match, lower fixed prize per P10 play"),
+        ]
+    tier_html = "".join(
+        '<li><span class="tier-name">{}</span><span class="tier-desc">{}</span></li>'.format(esc(a), esc(b))
+        for a, b in tiers
+    )
+    return '<ul class="tier-list">' + tier_html + "</ul>"
+
+
+def recent_winners_block(game=None, limit=6):
+    """'Recent jackpot winners' — links to the newest winner-story pages.
+
+    game=None takes the newest winners across all five lotto games; otherwise
+    that game only. Digit games and 6D/4D have no winner-story pages, so the
+    block is empty for them and the caller omits the section.
+    """
+    keys = ("6-58", "6-55", "6-49", "6-45", "6-42") if game is None else [game["key"]]
+    pool = []
+    for key in keys:
+        g = C.GAME_BY_KEY[key]
+        for r in BY_GAME.get(key, []):
+            p = month_pages.winner_path(g, r)
+            if p:
+                pool.append((r["stamp"], g, r, p))
+    pool.sort(key=lambda x: x[0], reverse=True)
+    pool = pool[:limit]
+    if not pool:
+        return ""
+    items = "".join(
+        '<li><a href="{}">{} &middot; {} &middot; {:,} winner{} &middot; {} jackpot</a></li>'.format(
+            p,
+            esc(g["short"]),
+            short_date(r["date"]),
+            r["winners"],
+            "" if r["winners"] == 1 else "s",
+            peso(r["jackpot"], short=True) if r["jackpot"] is not None else "Jackpot",
+        )
+        for _, g, r, p in pool
+    )
+    return '<ul class="winners-list">' + items + "</ul>"
+
+
 # ---------------------------------------------------------------------------
 # Home
 # ---------------------------------------------------------------------------
 
 
 def build_home():
+    latest_stamp = ROWS[-1]["stamp"]
     events = upcoming(6)
     next_items = "".join(
         '<li><span class="next-name">{}</span>'
@@ -783,7 +904,10 @@ def build_home():
         '        <span class="hero-date-label">Today</span>\n'
         "        <strong>" + long_date(TODAY) + "</strong>\n"
         '        <span class="hero-date-zone">Philippine Time (UTC+8)</span>\n'
-        "      </div>\n"
+        '        <span class="hero-updated">Updated {} at {} PHT</span>\n'.format(
+            short_date(latest_stamp.date()), fmt_time(latest_stamp.strftime("%H:%M"))
+        )
+        + "      </div>\n"
         '      <div class="countdown" id="countdown"' + countdown_attr + ">\n"
         '        <span class="countdown-label">Next draw</span>\n'
         '        <span class="countdown-value" id="countdown-value">--:--:--</span>\n'
@@ -802,6 +926,14 @@ def build_home():
         '    <div class="card-grid">' + "".join(cards) + "</div>\n"
         "    <h2 class=\"sub-head\">Jump straight to a result</h2>\n"
         + quick_links
+        + "\n  </div>\n"
+        "</section>\n\n"
+        '<section class="section section--tint">\n'
+        '  <div class="wrap">\n'
+        "    <h2>Recent jackpot winners</h2>\n"
+        '    <p class="section-sub">The most recent draws that produced a jackpot winner, with the '
+        "announced jackpot. Each story names the winning combination and the draw date.</p>\n"
+        + recent_winners_block(None, limit=8)
         + "\n  </div>\n"
         "</section>\n\n"
         '<section class="section">\n'
@@ -869,7 +1001,7 @@ def build_home():
         "/",
         shell(
             "/",
-            "PCSO Lotto Results Today: Swertres, EZ2, 6/58",
+            "PCSO Lotto Results Today, " + med_date(TODAY),
             "PCSO lotto results today in Philippine time: Swertres (3D), EZ2 (2D), 6/58, 6/55, 6/49, 6/45, 6/42, 6D and 4D, with prizes and winners. Fresh after each draw.",
             body,
             schemas=[
@@ -882,6 +1014,7 @@ def build_home():
                     "inLanguage": "en-PH",
                 },
             ],
+            dates=dates_for(ROWS),
         ),
         LATEST_DATE.isoformat(),
         "1.0",
@@ -1009,6 +1142,36 @@ def build_game_result(g):
             for d in g["days"]
         )
 
+    # Prize tiers inline, directly after the latest results (benchmark gap 3),
+    # and recent jackpot winners (benchmark gap 2). Digit games and 6D/4D have
+    # no winner-story pages, so that section is omitted for them.
+    if g["key"] in C.PRIZE_TIERS:
+        prize_note = (
+            "Amounts are the PCSO prize matrix for {}. Match 5 and Match 4 pay from shared pools, "
+            "so what each winner takes home depends on how many tickets matched. Full payout rules "
+            'and claiming steps are on the <a href="/{}-prize/">{} prizes</a> page.'
+        ).format(esc(g["name"]), g["base"], esc(g["short"]))
+    else:
+        prize_note = (
+            "Prizes are fixed per play for this game. Full payout rules and claiming steps are on "
+            'the <a href="/{}-prize/">{} prizes</a> page.'
+        ).format(g["base"], esc(g["short"]))
+    prize_section = (
+        '<section class="section">\n  <div class="wrap">\n'
+        "    <h2>Prize tiers</h2>\n"
+        "    {}\n"
+        '    <p class="muted">{}</p>\n'
+        "  </div>\n</section>\n\n"
+    ).format(prize_tier_table(g), prize_note)
+    winners_html = recent_winners_block(g, limit=6)
+    winners_section = (
+        '<section class="section">\n  <div class="wrap">\n'
+        "    <h2>Recent {} jackpot winners</h2>\n"
+        '    <p class="section-sub">The most recent draws that produced a jackpot winner for this game.</p>\n'
+        "    {}\n"
+        "  </div>\n</section>\n\n"
+    ).format(esc(g["short"]), winners_html) if winners_html else ""
+
     heading = short_date(latest_day) + ("" if len(day_rows) == 1 else ", all three draws")
     crumbs = [("Home", "/"), (g["short"] + " result", base)]
     body = (
@@ -1017,6 +1180,7 @@ def build_game_result(g):
         "    {}\n"
         '    <p class="lede">Winning numbers for {}, published in Philippine time with the announced {} '
         "and winner count.</p>\n"
+        "    {}\n"
         '    <div class="meta-strip">{}</div>\n'
         '    <p class="next-line">{}</p>\n'
         "  </div>\n</section>\n\n"
@@ -1026,6 +1190,7 @@ def build_game_result(g):
         "    {}\n"
         "    {}\n"
         "  </div>\n</section>\n\n"
+        "{}"
         '<section class="section section--tint">\n  <div class="wrap two-col">\n    <div>\n'
         '      <h2>Recent {} draws</h2>\n'
         "      {}\n"
@@ -1035,6 +1200,7 @@ def build_game_result(g):
         '      <div class="side-box"><h3>About {}</h3><p>{}</p></div>\n'
         "    </aside>\n"
         "  </div>\n</section>\n\n"
+        "{}"
         '<section class="section">\n  <div class="wrap">\n'
         "    <h2>More on {}</h2>\n"
         "    {}\n"
@@ -1044,17 +1210,20 @@ def build_game_result(g):
         alias_html,
         esc(g["name"]),
         esc(g["prize_label"]),
+        updated_line(latest["stamp"]),
         "".join(stat_blocks),
         next_line,
         heading,
         panels,
         prize_alias,
         source_note() + page_share,
+        prize_section,
         esc(g["short"]),
         history,
         schedule,
         esc(g["short"]),
         esc(g["about"][0]),
+        winners_section,
         esc(g["name"]),
         notes_html + slot_html + extra_landing_links(g) + game_links(g),
     )
@@ -1066,12 +1235,14 @@ def build_game_result(g):
         globals(), g, month_pages.months_for(BY_GAME.get(g["key"], []))
     )
 
+    # Titles carry the date, like the top-ranked result pages: daily games use
+    # today (the page is today's board), lotto games use the latest draw date.
     if g["key"] == "swertres":
-        title = "Swertres Result Today: 3D Lotto 2PM, 5PM, 9PM"
+        title = "Swertres Result Today, {}: 3D Lotto 2PM, 5PM, 9PM".format(short_date(TODAY))
     elif g["key"] == "ez2":
-        title = "EZ2 Result Today: 2D Lotto 2PM, 5PM, 9PM"
+        title = "EZ2 Result Today, {}: 2D Lotto 2PM, 5PM, 9PM".format(short_date(TODAY))
     else:
-        title = g["kw"] + " Today: " + g["name"]
+        title = "{} - Latest Draw {}".format(g["kw"], short_date(latest_day))
 
     alt = "2PM, 5PM and 9PM" if g["days"] is None else draw_days_text(g)
     desc = "{} result for {}: {}. {} {}. Draws {} in Philippine time.".format(
@@ -1102,6 +1273,7 @@ def build_game_result(g):
                 ),
             ],
             crumbs=crumbs,
+            dates=dates_for(rows),
         ),
         latest_day.isoformat(),
         "0.9",
@@ -1174,7 +1346,8 @@ def build_game_yesterday(g):
     )
     write_page(
         base,
-        shell(base, title, desc[:160], body, schemas=[breadcrumb_schema(crumbs)], crumbs=crumbs),
+        shell(base, title, desc[:160], body, schemas=[breadcrumb_schema(crumbs)], crumbs=crumbs,
+              dates=dates_for(day_rows) if day_rows else dates_for(rows)),
         (shown_day or TODAY).isoformat(),
         "0.7",
     )
@@ -1268,38 +1441,8 @@ def build_game_prize(g):
     base = "/" + g["base"] + "-prize/"
     crumbs = [("Home", "/"), (g["short"] + " result", "/" + g["base"] + "-result/"), ("Prizes", base)]
     paras = "".join("<p>{}</p>".format(esc(p)) for p in g["prize_paras"])
+    tier_block = prize_tier_table(g)
     if g["key"] in C.PRIZE_TIERS:
-        tiers = [
-            ("Match all 6", "Jackpot, shared equally between all jackpot tickets"),
-            ("Match 5", "Shared prize pool set by PCSO, divided between Match 5 winners"),
-            ("Match 4", "Shared prize pool set by PCSO, divided between Match 4 winners"),
-            ("Match 3", "Fixed prize per winning ticket, set by PCSO"),
-        ]
-    elif g["kind"] == "lotto":
-        tiers = [("Exact order", "Prize pool for the draw, shared between the winning tickets")]
-    else:
-        tiers = [
-            ("Straight", "Exact order match, fixed prize per P10 play"),
-            ("Rambolito / Rambol", "Any order match, lower fixed prize per P10 play"),
-        ]
-    tier_html = "".join(
-        '<li><span class="tier-name">{}</span><span class="tier-desc">{}</span></li>'.format(esc(a), esc(b))
-        for a, b in tiers
-    )
-    tier_block = '<ul class="tier-list">' + tier_html + "</ul>"
-    if g["key"] in C.PRIZE_TIERS:
-        rows = []
-        for match, amount, note in C.PRIZE_TIERS[g["key"]]:
-            if amount == "Jackpot":
-                shown = "Jackpot (pari-mutuel)"
-            else:
-                shown = "<strong>&#8369;{}</strong>".format("{:,}".format(int(amount.replace(",", ""))))
-            rows.append((esc(match), shown, esc(note)))
-        tier_block = table(
-            ["Your ticket matches", "Prize", "How it is paid"],
-            rows,
-            caption="{} prize tiers (Match 5 and Match 4 are shared pools)".format(g["name"]),
-        )
         tier_block += '<p class="muted">' + C.PRIZE_TABLE_NOTE + ' Full claiming steps are on the <a href="/how-to-claim-prize/">how to claim a PCSO prize</a> page.</p>'
     jack = (
         '<div class="stat"><span class="stat-label">Starting jackpot</span><span class="stat-value">{}</span></div>'.format(
@@ -1636,6 +1779,7 @@ def build_session_pages():
                         faq_schema(copy["faq"]),
                     ],
                     crumbs=crumbs,
+                    dates=dates_for(slot_rows),
                 ),
                 latest["date"].isoformat(),
                 "0.8",
@@ -1688,6 +1832,9 @@ def build_today_page():
         "starting with the 2:00 PM Swertres and EZ2 draws.</p>".format(short_date(TODAY))
     )
     crumbs = [("Home", "/"), ("Results today", path)]
+    today_rows = [r for r in ROWS if r["date"] == TODAY]
+    today_dates = dates_for(today_rows) or dates_for(ROWS)
+    today_stamp = max(r["stamp"] for r in today_rows) if today_rows else ROWS[-1]["stamp"]
     sched_rows = []
     for g in C.GAMES:
         if g["days"] is not None and TODAY.weekday() not in g["days"]:
@@ -1730,6 +1877,7 @@ def build_today_page():
         '    <p class="lede">Every PCSO draw for {} in Philippine time: Swertres, EZ2, 6/58, 6/55, 6/49, '
         "6/45, 6/42, 6D and 4D.</p>\n"
         "    {}\n"
+        "    {}\n"
         "  </div>\n</section>\n"
         '<section class="section">\n  <div class="wrap">\n'
         '    <div class="panel-grid">{}</div>\n'
@@ -1750,6 +1898,7 @@ def build_today_page():
     ).format(
         long_date(TODAY),
         status,
+        updated_line(today_stamp),
         "".join(blocks),
         today_schedule,
         "".join('<a class="chip" href="/{}-result/">{}</a>'.format(g["base"], esc(g["short"])) for g in C.GAMES),
@@ -1764,6 +1913,7 @@ def build_today_page():
             body,
             schemas=[breadcrumb_schema(crumbs)],
             crumbs=crumbs,
+            dates=today_dates,
         ),
         LATEST_DATE.isoformat(),
         "0.9",
@@ -1785,10 +1935,14 @@ def build_yesterday_page():
     else:
         intro = "No draws were released for {}.".format(long_date(target))
     crumbs = [("Home", "/"), ("Results yesterday", path)]
+    yest_rows = BY_DATE.get(target, [])
+    yest_dates = dates_for(yest_rows)
+    yest_line = updated_line(max(r["stamp"] for r in yest_rows)) if yest_rows else ""
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
         "    <h1>PCSO Lotto Results Yesterday</h1>\n"
         '    <p class="lede">{}</p>\n'
+        "    {}\n"
         "  </div>\n</section>\n"
         '<section class="section">\n  <div class="wrap">\n'
         "    {}\n"
@@ -1801,6 +1955,7 @@ def build_yesterday_page():
         "  </div>\n</section>"
     ).format(
         intro,
+        yest_line,
         '<div class="panel-grid">' + "".join(blocks) + "</div>" if blocks else '<div class="empty-state"><p>No draws were released on this date.</p></div>',
         link_day.year,
         link_day.month,
@@ -1816,6 +1971,7 @@ def build_yesterday_page():
             body,
             schemas=[breadcrumb_schema(crumbs)],
             crumbs=crumbs,
+            dates=yest_dates,
         ),
         target.isoformat(),
         "0.8",
@@ -1893,6 +2049,7 @@ def build_date_page(day):
         '<section class="page-head">\n  <div class="wrap">\n'
         "    <h1>PCSO Lotto Results: {}</h1>\n"
         '    <p class="lede">Every draw released on {}, Philippine time. {} draw{} on this date.</p>\n'
+        "    {}\n"
         '    <div class="actions">{}</div>\n'
         "  </div>\n</section>\n"
         '<section class="section">\n  <div class="wrap">{}{}</div>\n</section>\n'
@@ -1910,6 +2067,7 @@ def build_date_page(day):
         long_date(day),
         len(rows),
         "" if len(rows) == 1 else "s",
+        updated_line(max(r["stamp"] for r in rows)),
         nav,
         "".join(sections),
         source_note() + share_bar(C.BASE_URL + path, "PCSO lotto results for " + short_date(day)),
@@ -1940,6 +2098,7 @@ def build_date_page(day):
                 ),
             ],
             crumbs=crumbs,
+            dates=dates_for(rows),
         ),
         day.isoformat(),
         "0.6",
@@ -1957,6 +2116,8 @@ def build_month_page(year, month):
         for d in days
     )
     month_name = dt.date(year, month, 1).strftime("%B %Y")
+    month_rows = [r for r in ROWS if r["date"].year == year and r["date"].month == month]
+    month_stamp = max(r["stamp"] for r in month_rows) if month_rows else None
     # Every game that actually drew this month, in the site's game order. The
     # target page is written by month_pages.build_all() from the same rows, so a
     # chip can never point at a month page that does not exist.
@@ -1972,6 +2133,7 @@ def build_month_page(year, month):
         '<section class="page-head">\n  <div class="wrap">\n'
         "    <h1>PCSO Lotto Results: {}</h1>\n"
         '    <p class="lede">{} draw dates in {}. Each date page lists every game drawn that day.</p>\n'
+        "    {}\n"
         "  </div>\n</section>\n"
         '<section class="section">\n  <div class="wrap">\n'
         '    <ul class="day-list">{}</ul>\n'
@@ -1983,7 +2145,7 @@ def build_month_page(year, month):
         '    <p class="section-sub">Jump straight to one game&rsquo;s {} board.</p>\n'
         '    <div class="chips">{}</div>\n'
         "  </div>\n</section>"
-    ).format(month_name, len(days), month_name, rows_html, month_name, game_month_chips)
+    ).format(month_name, len(days), month_name, updated_line(month_stamp) if month_stamp else "", rows_html, month_name, game_month_chips)
     write_page(
         path,
         shell(
@@ -1993,6 +2155,7 @@ def build_month_page(year, month):
             body,
             schemas=[breadcrumb_schema(crumbs)],
             crumbs=crumbs,
+            dates=dates_for(month_rows),
         ),
         max(days).isoformat() if days else TODAY.isoformat(),
         "0.4",
@@ -2040,6 +2203,7 @@ def build_archive_index():
             body,
             schemas=[breadcrumb_schema(crumbs)],
             crumbs=crumbs,
+            dates=dates_for(ROWS),
         ),
         ALL_DATES[-1].isoformat(),
         "0.7",
@@ -2069,6 +2233,7 @@ def build_winner_pages():
                 "    <h1>{} Jackpot Winner{}, {}, {}</h1>\n"
                 '    <p class="lede">{} winning ticket{} matched all six numbers in the {} draw of {}, '
                 "splitting the {} jackpot.</p>\n"
+                "    {}\n"
                 "  </div>\n</section>\n"
                 '<section class="section">\n  <div class="wrap">\n'
                 "    {}\n"
@@ -2095,6 +2260,7 @@ def build_winner_pages():
                 esc(g["name"]),
                 long_date(r["date"]),
                 peso(r["jackpot"]),
+                updated_line(r["stamp"]),
                 result_panel(g, r, big=True),
                 esc(g["name"]),
                 long_date(r["date"]),
@@ -2132,6 +2298,7 @@ def build_winner_pages():
                         ),
                     ],
                     crumbs=crumbs,
+                    dates=(r["stamp"].isoformat(), r["stamp"].isoformat()),
                 ),
                 r["date"].isoformat(),
                 "0.4",
@@ -2747,6 +2914,7 @@ def build_slot_aggregate(slug):
                 faq_schema(copy["faq"]),
             ],
             crumbs=crumbs,
+            dates=dates_for([r for r in ROWS if r["time"] == t]),
         ),
         LATEST_DATE.isoformat(),
         "0.9" if slug == "9pm" else "0.8",
@@ -2885,6 +3053,7 @@ def build_by_date_hub():
                 faq_schema(copy["faq"]),
             ],
             crumbs=crumbs,
+            dates=dates_for(ROWS),
         ),
         LATEST_DATE.isoformat(),
         "0.8",
@@ -3158,6 +3327,7 @@ def build_game_history(key):
                 faq_schema(copy["faq"]),
             ],
             crumbs=crumbs,
+            dates=dates_for(rows),
         ),
         last["date"].isoformat(),
         "0.7",

@@ -359,6 +359,11 @@ ol {
   color: var(--muted);
 }
 
+.hero-updated {
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
 .countdown {
   display: flex;
   flex-direction: column;
@@ -1112,6 +1117,35 @@ ol {
   font-size: 0.92rem;
   color: var(--ink-soft);
   margin: 0.35rem 0 0;
+}
+
+.updated-line {
+  font-size: var(--fs-small);
+  color: var(--muted);
+  margin: 0.35rem 0 0;
+}
+
+.winners-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.winners-list a {
+  display: block;
+  padding: 0.65rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.winners-list a:hover {
+  border-color: var(--line-strong);
 }
 
 .warn-box {
