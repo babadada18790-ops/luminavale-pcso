@@ -153,7 +153,7 @@ GAMES = [
         ],
         "how_steps": [
             "Choose six different numbers from 1 to 58, or mark Lucky Pick and let the terminal choose for you.",
-            "A standard play costs P20 per combination. You can play the same combination for up to six consecutive draws.",
+            "A standard play costs P25 per combination. You can play the same combination for up to six consecutive draws.",
             "All six numbers must match to win the jackpot. Matching five, four or three numbers wins a consolation prize.",
             "Claim the prize at a PCSO branch or authorised outlet within one year of the draw date.",
         ],
@@ -161,9 +161,10 @@ GAMES = [
             "The 6/58 jackpot is pari-mutuel, meaning the announced prize is shared equally by every "
             "ticket that matches all six numbers. If nobody matches, the whole amount rolls into the next "
             "draw and the jackpot grows.",
-            "Consolation prizes for matching five, four and three numbers are fixed amounts set by PCSO. "
-            "The exact figures are printed on the back of your ticket and published in the official PCSO "
-            "prize matrix.",
+            "Matching five or four numbers shares a fixed prize pool with the other winners at that level — "
+            "P1,500,000 for five matches and P1,400,000 for four — so each winner's share depends on how "
+            "many tickets matched. Matching three numbers pays a fixed P100 per ticket. The figures are "
+            "printed on the back of your ticket and published in the official PCSO prize matrix.",
         ],
         "faq": [
             ("What time is the 6/58 draw?",
@@ -172,7 +173,7 @@ GAMES = [
              "The jackpot starts at P75 million and rolls over to the next draw whenever there is no "
              "jackpot winner."),
             ("How much does a 6/58 ticket cost?",
-             "A standard play costs P20 per six-number combination."),
+             "A standard play costs P25 per six-number combination."),
             ("Can the jackpot be split between winners?",
              "Yes. The jackpot is pari-mutuel, so two winning tickets split the announced amount equally."),
             ("How long do I have to claim a 6/58 prize?",
@@ -202,16 +203,19 @@ GAMES = [
         ],
         "how_steps": [
             "Pick six numbers from 1 to 55, or use Lucky Pick for a randomly generated combination.",
-            "A standard play costs P20. The same combination can be played for several consecutive draws.",
-            "Matching all six numbers wins the jackpot. Matching five, four or three wins a fixed consolation prize.",
+            "A standard play costs P25. The same combination can be played for several consecutive draws.",
+            "Matching all six numbers wins the jackpot. Matching five or four numbers shares a fixed prize "
+            "pool with the other winners at that level; matching three pays a fixed amount.",
             "Prizes are claimed at PCSO branches or authorised outlets within one year of the draw.",
         ],
         "prize_paras": [
             "The 6/55 jackpot is shared equally among all tickets that match all six numbers in a single "
             "draw. When there is no winner the prize carries over and the next draw starts from the higher "
             "amount.",
-            "Consolation prizes for five, four and three matched numbers are fixed and printed on the back "
-            "of the ticket. PCSO publishes the current matrix on its official site.",
+            "Matching five or four numbers shares a fixed prize pool with the other winners at that level — "
+            "P1,400,000 for five matches and P1,300,000 for four — so each winner's share depends on how "
+            "many tickets matched. Matching three numbers pays a fixed P60 per ticket. PCSO publishes the "
+            "current matrix on its official site.",
         ],
         "faq": [
             ("What days is 6/55 drawn?",
@@ -222,7 +226,7 @@ GAMES = [
              "All six numbers must match to win the jackpot. Five, four and three matched numbers win "
              "consolation prizes."),
             ("How much is a 6/55 ticket?",
-             "P20 per standard six-number combination."),
+             "P25 per standard six-number combination."),
             ("Can I play the same numbers for several draws?",
              "Yes. A single ticket can cover up to six consecutive draws for the same combination."),
         ],
@@ -250,15 +254,17 @@ GAMES = [
         ],
         "how_steps": [
             "Choose six numbers from 1 to 49, or let the terminal generate them with Lucky Pick.",
-            "A standard play costs P20 per combination.",
-            "All six numbers must match to win the jackpot. Five, four and three matches pay fixed consolation prizes.",
+            "A standard play costs P25 per combination.",
+            "All six numbers must match to win the jackpot. Five or four matches share a fixed prize pool "
+            "with the other winners at that level; three matches pay a fixed amount.",
             "Validate and claim the ticket at a PCSO branch or authorised outlet within one year.",
         ],
         "prize_paras": [
             "The 6/49 jackpot is pari-mutuel: the announced amount is divided equally among all jackpot "
             "tickets for that draw. With no jackpot winner, the amount rolls over.",
-            "Consolation prizes are fixed by PCSO for five, four and three matched numbers. The amounts "
-            "are on the back of the ticket.",
+            "Matching five or four numbers shares a fixed prize pool with the other winners at that level — "
+            "P1,300,000 for five matches and P1,200,000 for four. Matching three numbers pays a fixed P50 "
+            "per ticket. The amounts are on the back of the ticket.",
         ],
         "faq": [
             ("When is the 6/49 draw?",
@@ -269,7 +275,7 @@ GAMES = [
              "Yes, in the sense that there are fewer possible combinations because the number range is "
              "smaller. Every combination still has an equal chance in a given draw."),
             ("How much does one 6/49 play cost?",
-             "P20 per six-number combination."),
+             "P25 per six-number combination."),
             ("Where are 6/49 prizes claimed?",
              "At PCSO branches or authorised outlets, within one year from the draw date."),
         ],
@@ -296,15 +302,17 @@ GAMES = [
         ],
         "how_steps": [
             "Choose six numbers from 1 to 45, or mark Lucky Pick.",
-            "A standard play costs P20 per combination.",
-            "Matching all six numbers wins the jackpot. Five, four or three matches win fixed consolation prizes.",
+            "A standard play costs P25 per combination.",
+            "Matching all six numbers wins the jackpot. Five or four matches share a fixed prize pool with "
+            "the other winners at that level; three matches pay a fixed amount.",
             "Claim within one year at a PCSO branch or authorised outlet.",
         ],
         "prize_paras": [
             "The 6/45 jackpot is pari-mutuel and is split equally between all jackpot tickets in the same "
             "draw. Without a winner it rolls over.",
-            "Consolation prizes for five, four and three matched numbers are fixed amounts published by "
-            "PCSO and printed on every ticket.",
+            "Matching five or four numbers shares a fixed prize pool with the other winners at that level — "
+            "P1,200,000 for five matches and P1,100,000 for four. Matching three numbers pays a fixed P30 "
+            "per ticket, published by PCSO and printed on every ticket.",
         ],
         "faq": [
             ("What days is 6/45 drawn?",
@@ -312,10 +320,10 @@ GAMES = [
             ("What is the minimum 6/45 jackpot?",
              "P15 million, growing with every rollover."),
             ("How much is a 6/45 ticket?",
-             "P20 per standard six-number combination."),
+             "P25 per standard six-number combination."),
             ("Do I need all six numbers to win anything?",
-             "No. Matching five, four or three numbers wins a fixed consolation prize, though the jackpot "
-             "requires all six."),
+             "No. Matching five or four numbers shares a fixed prize pool with the other winners at that "
+             "level, and matching three pays a fixed amount — only the jackpot requires all six."),
             ("Can I buy a 6/45 ticket after the cut-off?",
              "Sales close before the draw. The cut-off time is posted by PCSO and at outlets, and tickets "
              "bought after it are entered into the next draw."),
@@ -344,15 +352,17 @@ GAMES = [
         ],
         "how_steps": [
             "Choose six numbers from 1 to 42, or use Lucky Pick.",
-            "A standard play costs P20 per combination.",
-            "All six numbers must match for the jackpot. Five, four and three matches pay fixed consolation prizes.",
+            "A standard play costs P25 per combination.",
+            "All six numbers must match for the jackpot. Five or four matches share a fixed prize pool with "
+            "the other winners at that level; three matches pay a fixed amount.",
             "Claim the prize within one year at a PCSO branch or authorised outlet.",
         ],
         "prize_paras": [
             "The 6/42 jackpot is pari-mutuel and shared equally among all jackpot tickets for the draw. "
             "No jackpot winner means the amount rolls into the next draw.",
-            "Consolation prizes for five, four and three matched numbers are fixed by PCSO and printed on "
-            "the back of the ticket.",
+            "Matching five or four numbers shares a fixed prize pool with the other winners at that level — "
+            "P1,100,000 for five matches and P1,000,000 for four. Matching three numbers pays a fixed P20 "
+            "per ticket, printed on the back of the ticket.",
         ],
         "faq": [
             ("When is 6/42 drawn?",
@@ -360,7 +370,7 @@ GAMES = [
             ("What is the minimum 6/42 jackpot?",
              "P10 million. It rolls over when there is no jackpot winner."),
             ("How much does a 6/42 ticket cost?",
-             "P20 per standard six-number combination."),
+             "P25 per standard six-number combination."),
             ("Is 6/42 the easiest lotto game to win?",
              "It has the smallest number pool of the six-number games, so it has fewer possible "
              "combinations than 6/45, 6/49, 6/55 or 6/58."),
@@ -681,48 +691,57 @@ SESSION_COPY = {
 
 # ---------------------------------------------------------------------------
 # Prize tiers — five six-number games.
-#   Fixed consolation amounts from the PCSO prize matrix. PCSO can adjust them,
-#   so every table carries a pointer back to the official matrix and the ticket.
+#   Post-1 Feb 2026 PCSO prize matrix (ticket P25; GMA/PCSO announcement).
+#   Match 5 and Match 4 are FIXED SHARED POOLS, divided equally among all
+#   winners at that level; Match 3 is a fixed amount per winning ticket.
+#   Pools (Match 5 / Match 4): 6/42 1.1M/1.0M, 6/45 1.2M/1.1M,
+#   6/49 1.3M/1.2M, 6/55 1.4M/1.3M, 6/58 1.5M/1.4M.
+#   Match 3: 6/42 P20, 6/45 P30, 6/49 P50, 6/55 P60, 6/58 P100.
+#   Verified against real post-Feb payouts, e.g. 6/42 3 Feb 2026: 28 x
+#   P39,285.71 = P1.1M pool, 1,729 x P578.36 = P1.0M pool, 27,190 x P20;
+#   6/55 4 Feb 2026: 7 x P200,000 = P1.4M pool, 242 x P5,371.90 = P1.3M
+#   pool, 5,802 x P60; 6/58 3 Feb 2026: 7 x P214,285.71 = P1.5M pool.
 # ---------------------------------------------------------------------------
 
 PRIZE_TIERS = {
     "6-58": [
         ("Match 6", "Jackpot", "Shared equally between all jackpot tickets; minimum advertised jackpot 75,000,000"),
-        ("Match 5", "280,000", "Fixed consolation prize"),
-        ("Match 4", "3,800", "Fixed consolation prize"),
-        ("Match 3", "20", "Fixed minimum prize"),
+        ("Match 5", "1,500,000", "Shared prize pool — divided equally among all Match 5 winners"),
+        ("Match 4", "1,400,000", "Shared prize pool — divided equally among all Match 4 winners"),
+        ("Match 3", "100", "Fixed prize per winning ticket"),
     ],
     "6-55": [
         ("Match 6", "Jackpot", "Shared equally between all jackpot tickets; minimum advertised jackpot 45,000,000"),
-        ("Match 5", "100,000", "Fixed consolation prize"),
-        ("Match 4", "1,500", "Fixed consolation prize"),
-        ("Match 3", "20", "Fixed minimum prize"),
+        ("Match 5", "1,400,000", "Shared prize pool — divided equally among all Match 5 winners"),
+        ("Match 4", "1,300,000", "Shared prize pool — divided equally among all Match 4 winners"),
+        ("Match 3", "60", "Fixed prize per winning ticket"),
     ],
     "6-49": [
         ("Match 6", "Jackpot", "Shared equally between all jackpot tickets; minimum advertised jackpot 25,000,000"),
-        ("Match 5", "50,000", "Fixed consolation prize"),
-        ("Match 4", "1,200", "Fixed consolation prize"),
-        ("Match 3", "20", "Fixed minimum prize"),
+        ("Match 5", "1,300,000", "Shared prize pool — divided equally among all Match 5 winners"),
+        ("Match 4", "1,200,000", "Shared prize pool — divided equally among all Match 4 winners"),
+        ("Match 3", "50", "Fixed prize per winning ticket"),
     ],
     "6-45": [
         ("Match 6", "Jackpot", "Shared equally between all jackpot tickets; minimum advertised jackpot 15,000,000"),
-        ("Match 5", "32,000", "Fixed consolation prize"),
-        ("Match 4", "1,000", "Fixed consolation prize"),
-        ("Match 3", "20", "Fixed minimum prize"),
+        ("Match 5", "1,200,000", "Shared prize pool — divided equally among all Match 5 winners"),
+        ("Match 4", "1,100,000", "Shared prize pool — divided equally among all Match 4 winners"),
+        ("Match 3", "30", "Fixed prize per winning ticket"),
     ],
     "6-42": [
         ("Match 6", "Jackpot", "Shared equally between all jackpot tickets; minimum advertised jackpot 10,000,000"),
-        ("Match 5", "24,000", "Fixed consolation prize"),
-        ("Match 4", "800", "Fixed consolation prize"),
-        ("Match 3", "20", "Fixed minimum prize"),
+        ("Match 5", "1,100,000", "Shared prize pool — divided equally among all Match 5 winners"),
+        ("Match 4", "1,000,000", "Shared prize pool — divided equally among all Match 4 winners"),
+        ("Match 3", "20", "Fixed prize per winning ticket"),
     ],
 }
 
 PRIZE_TABLE_NOTE = (
-    "Consolation amounts are the fixed figures in the PCSO prize matrix. PCSO reviews them from time "
-    "to time and the ticket is the authority, so confirm the current matrix on pcso.gov.ph before "
-    "relying on any number here. The jackpot is pari-mutuel: it is shared equally among all winning "
-    "tickets and is never a fixed amount."
+    "Match 5 and Match 4 pay from fixed prize pools shared equally among all winners at that level, "
+    "so what each winner takes home depends on how many tickets matched. Match 3 pays a fixed amount "
+    "per winning ticket. PCSO reviews the matrix from time to time and the ticket is the authority, so "
+    "confirm the current figures on pcso.gov.ph before relying on any number here. The jackpot is "
+    "pari-mutuel: it is shared equally among all winning tickets and is never a fixed amount."
 )
 
 # ---------------------------------------------------------------------------
@@ -948,8 +967,9 @@ RESULT_NOTES = {
         "advertised minimum jackpot of the PCSO games, and the amount shown here is the figure PCSO "
         "announced for the draw, not a projection of what the next one might reach.",
         "The jackpot is pari-mutuel: every ticket matching all six numbers shares the pool equally. "
-        "Matching five, four or three numbers pays a fixed consolation amount instead, and that is "
-        "why a draw with no jackpot winner still has a winner count on this page.",
+        "Matching five or four numbers shares a fixed prize pool with the other winners at that level, "
+        "and matching three pays a fixed amount — and that is why a draw with no jackpot winner still "
+        "has a winner count on this page.",
     ],
     "6-55": [
         "Grand Lotto 6/55 runs on Monday, Wednesday and Saturday at 9:00 PM. The draw is the second "
@@ -971,8 +991,9 @@ RESULT_NOTES = {
         "mid-range six-number games, and its jackpot behaves the same way as the others: pari-mutuel, "
         "shared among all six-number tickets, and rolled over when nobody wins.",
         "The table lists the recent draws in date order with the prize and winner count PCSO "
-        "announced. Consolation prizes for matching five, four or three numbers are fixed and are "
-        "listed on the prizes page for this game.",
+        "announced. Consolation prizes for matching five or four numbers come from fixed prize pools "
+        "shared between winners, and matching three pays a fixed amount; the figures are listed on "
+        "the prizes page for this game.",
     ],
     "6-42": [
         "Lotto 6/42 is the oldest of the six-number games and draws on Tuesday, Thursday and Saturday "

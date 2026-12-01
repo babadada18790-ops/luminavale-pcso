@@ -1246,12 +1246,12 @@ def build_game_prize(g):
     base = "/" + g["base"] + "-prize/"
     crumbs = [("Home", "/"), (g["short"] + " result", "/" + g["base"] + "-result/"), ("Prizes", base)]
     paras = "".join("<p>{}</p>".format(esc(p)) for p in g["prize_paras"])
-    if g["kind"] == "lotto" and g["picks"] == 6:
+    if g["key"] in C.PRIZE_TIERS:
         tiers = [
             ("Match all 6", "Jackpot, shared equally between all jackpot tickets"),
-            ("Match 5", "Fixed consolation prize set by PCSO"),
-            ("Match 4", "Fixed consolation prize set by PCSO"),
-            ("Match 3", "Minimum prize set by PCSO"),
+            ("Match 5", "Shared prize pool set by PCSO, divided between Match 5 winners"),
+            ("Match 4", "Shared prize pool set by PCSO, divided between Match 4 winners"),
+            ("Match 3", "Fixed prize per winning ticket, set by PCSO"),
         ]
     elif g["kind"] == "lotto":
         tiers = [("Exact order", "Prize pool for the draw, shared between the winning tickets")]
@@ -1276,7 +1276,7 @@ def build_game_prize(g):
         tier_block = table(
             ["Your ticket matches", "Prize", "How it is paid"],
             rows,
-            caption="{} prize tiers per winning ticket".format(g["name"]),
+            caption="{} prize tiers (Match 5 and Match 4 are shared pools)".format(g["name"]),
         )
         tier_block += '<p class="muted">' + C.PRIZE_TABLE_NOTE + ' Full claiming steps are on the <a href="/how-to-claim-prize/">how to claim a PCSO prize</a> page.</p>'
     jack = (
