@@ -77,6 +77,25 @@ def _family(name: str) -> str:
     return " ".join(parts) or name
 
 
+# Games with jackpot-winner story pages (/{n}-winner-{date}-{key}/, built by
+# build_winner_pages in build.py). Only these games get a winner link on the
+# month board; digit games have winner counts but no winner pages.
+WINNER_PAGE_GAMES = ("6-58", "6-55", "6-49", "6-45", "6-42")
+
+
+def winner_path(g, r):
+    """Winner-story URL for a draw row, or None when no such page exists.
+
+    Mirrors the path build_winner_pages() writes, so the link always resolves:
+    a row gets a link exactly when its draw produced a jackpot winner in one
+    of the five lotto games.
+    """
+    n = r.get("winners")
+    if not n or g["key"] not in WINNER_PAGE_GAMES:
+        return None
+    return "/{}-winner-{}-{}/".format(n, r["date"].isoformat(), g["key"])
+
+
 def page_title(g, label: str) -> str:
     key = g["key"]
     if key == "swertres":
@@ -276,13 +295,20 @@ def build_game_month(ctx, g, year: int, month: int, months) -> bool:
     body_rows = []
     for r in rows:
         prize_cell = peso(r["jackpot"]) if r.get("jackpot") is not None else "n/a"
+        if r.get("winners") is not None:
+            winners_cell = "{:,}".format(r["winners"])
+            wpath = winner_path(g, r)
+            if wpath is not None:
+                winners_cell = '<a href="{}">{}</a>'.format(wpath, winners_cell)
+        else:
+            winners_cell = "n/a"
         body_rows.append(
             (
                 '<a href="{}">{}</a>'.format(date_href(r["date"]), short_date(r["date"])),
                 esc(fmt_time(r["time"])),
                 balls(r["numbers"], gold=(g["kind"] == "lotto"), small=True),
                 prize_cell,
-                "{:,}".format(r["winners"]) if r.get("winners") is not None else "n/a",
+                winners_cell,
             )
         )
     table_html = table(
