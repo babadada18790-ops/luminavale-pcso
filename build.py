@@ -2473,6 +2473,16 @@ def build_about():
 
 
 def build_static_files():
+    # Root-level static files (IndexNow key, etc.): dist/ is wiped on every
+    # build (main() rmtree), so anything that must survive a rebuild lives in
+    # static/ and is copied back here. Never place the key file in dist/ by
+    # hand — the next workflow deploy would wipe it again (this is how the
+    # key file went 200 -> 404 after the 2026-11-28 batch-4 deploy).
+    static_dir = ROOT / "static"
+    if static_dir.is_dir():
+        for src in sorted(static_dir.iterdir()):
+            if src.is_file():
+                shutil.copyfile(src, OUT / src.name)
     (OUT / "assets").mkdir(parents=True, exist_ok=True)
     (OUT / "assets" / "favicon.svg").write_text(FAVICON, encoding="utf-8")
     for name in ("styles.css", "app.js", "og-image.png"):
