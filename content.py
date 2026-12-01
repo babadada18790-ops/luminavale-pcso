@@ -161,8 +161,8 @@ GAMES = [
             "The 6/58 jackpot is pari-mutuel, meaning the announced prize is shared equally by every "
             "ticket that matches all six numbers. If nobody matches, the whole amount rolls into the next "
             "draw and the jackpot grows.",
-            "Matching five or four numbers shares a fixed prize pool with the other winners at that level — "
-            "P1,500,000 for five matches and P1,400,000 for four — so each winner's share depends on how "
+            "Matching five or four numbers shares a fixed prize pool with the other winners at that level: "
+            "P1,500,000 for five matches and P1,400,000 for four, so each winner's share depends on how "
             "many tickets matched. Matching three numbers pays a fixed P100 per ticket. The figures are "
             "printed on the back of your ticket and published in the official PCSO prize matrix.",
         ],
@@ -212,8 +212,8 @@ GAMES = [
             "The 6/55 jackpot is shared equally among all tickets that match all six numbers in a single "
             "draw. When there is no winner the prize carries over and the next draw starts from the higher "
             "amount.",
-            "Matching five or four numbers shares a fixed prize pool with the other winners at that level — "
-            "P1,400,000 for five matches and P1,300,000 for four — so each winner's share depends on how "
+            "Matching five or four numbers shares a fixed prize pool with the other winners at that level: "
+            "P1,400,000 for five matches and P1,300,000 for four, so each winner's share depends on how "
             "many tickets matched. Matching three numbers pays a fixed P60 per ticket. PCSO publishes the "
             "current matrix on its official site.",
         ],
@@ -262,7 +262,7 @@ GAMES = [
         "prize_paras": [
             "The 6/49 jackpot is pari-mutuel: the announced amount is divided equally among all jackpot "
             "tickets for that draw. With no jackpot winner, the amount rolls over.",
-            "Matching five or four numbers shares a fixed prize pool with the other winners at that level — "
+            "Matching five or four numbers shares a fixed prize pool with the other winners at that level: "
             "P1,300,000 for five matches and P1,200,000 for four. Matching three numbers pays a fixed P50 "
             "per ticket. The amounts are on the back of the ticket.",
         ],
@@ -310,7 +310,7 @@ GAMES = [
         "prize_paras": [
             "The 6/45 jackpot is pari-mutuel and is split equally between all jackpot tickets in the same "
             "draw. Without a winner it rolls over.",
-            "Matching five or four numbers shares a fixed prize pool with the other winners at that level — "
+            "Matching five or four numbers shares a fixed prize pool with the other winners at that level: "
             "P1,200,000 for five matches and P1,100,000 for four. Matching three numbers pays a fixed P30 "
             "per ticket, published by PCSO and printed on every ticket.",
         ],
@@ -323,7 +323,7 @@ GAMES = [
              "P25 per standard six-number combination."),
             ("Do I need all six numbers to win anything?",
              "No. Matching five or four numbers shares a fixed prize pool with the other winners at that "
-             "level, and matching three pays a fixed amount — only the jackpot requires all six."),
+             "level, and matching three pays a fixed amount. Only the jackpot requires all six."),
             ("Can I buy a 6/45 ticket after the cut-off?",
              "Sales close before the draw. The cut-off time is posted by PCSO and at outlets, and tickets "
              "bought after it are entered into the next draw."),
@@ -360,7 +360,7 @@ GAMES = [
         "prize_paras": [
             "The 6/42 jackpot is pari-mutuel and shared equally among all jackpot tickets for the draw. "
             "No jackpot winner means the amount rolls into the next draw.",
-            "Matching five or four numbers shares a fixed prize pool with the other winners at that level — "
+            "Matching five or four numbers shares a fixed prize pool with the other winners at that level: "
             "P1,100,000 for five matches and P1,000,000 for four. Matching three numbers pays a fixed P20 "
             "per ticket, printed on the back of the ticket.",
         ],
@@ -521,7 +521,7 @@ DISCLAIMER = (
 
 
 # ---------------------------------------------------------------------------
-# Draw slots — Swertres and EZ2 are drawn three times a day
+# Draw slots: Swertres and EZ2 are drawn three times a day
 # ---------------------------------------------------------------------------
 
 SLOTS = [
@@ -536,7 +536,7 @@ SLOT_BY_SLUG = {s["slug"]: s for s in SLOTS}
 # own FAQ and its own slot-specific notes so the six pages are not clones.
 SESSION_COPY = {
     ("swertres", "2pm"): {
-        "title": "Swertres 2PM Result Today — 3D Lotto Midday Draw",
+        "title": "Swertres 2PM Result Today: 3D Lotto Midday Draw",
         "h1": "Swertres 2PM Result Today",
         "lede": "The winning three digits for the 2:00 PM Swertres (3D Lotto) draw, plus every "
                 "midday draw we hold on file.",
@@ -563,7 +563,7 @@ SESSION_COPY = {
         ],
     },
     ("swertres", "5pm"): {
-        "title": "Swertres 5PM Result Today — 3D Lotto Afternoon",
+        "title": "Swertres 5PM Result Today: 3D Lotto Afternoon",
         "h1": "Swertres 5PM Result Today",
         "lede": "Winning digits for the 5:00 PM Swertres (3D Lotto) draw, with the full afternoon "
                 "history on one page.",
@@ -588,9 +588,9 @@ SESSION_COPY = {
         ],
     },
     ("swertres", "9pm"): {
-        "title": "Swertres 9PM Result Today — 3D Lotto Evening Draw",
+        "title": "Swertres 9PM Result Today: 3D Lotto Evening Draw",
         "h1": "Swertres 9PM Result Today",
-        "lede": "The 9:00 PM Swertres (3D Lotto) result — the last draw of the day and the one most "
+        "lede": "The 9:00 PM Swertres (3D Lotto) result, the last draw of the day and the one most "
                 "players check before midnight.",
         "paras": [
             "The 9:00 PM draw closes the Swertres day. It runs at the same hour as the six-number "
@@ -616,7 +616,7 @@ SESSION_COPY = {
         ],
     },
     ("ez2", "2pm"): {
-        "title": "EZ2 2PM Result Today — 2D Lotto Midday Draw",
+        "title": "EZ2 2PM Result Today: 2D Lotto Midday Draw",
         "h1": "EZ2 2PM Result Today",
         "lede": "The two winning numbers for the 2:00 PM EZ2 (2D Lotto) draw, with the midday history "
                 "behind it.",
@@ -641,7 +641,7 @@ SESSION_COPY = {
         ],
     },
     ("ez2", "5pm"): {
-        "title": "EZ2 5PM Result Today — 2D Lotto Afternoon Draw",
+        "title": "EZ2 5PM Result Today: 2D Lotto Afternoon Draw",
         "h1": "EZ2 5PM Result Today",
         "lede": "The 5:00 PM EZ2 (2D Lotto) pair, with every afternoon draw we hold on file.",
         "paras": [
@@ -664,7 +664,7 @@ SESSION_COPY = {
         ],
     },
     ("ez2", "9pm"): {
-        "title": "EZ2 9PM Result Today — 2D Lotto Evening Draw",
+        "title": "EZ2 9PM Result Today: 2D Lotto Evening Draw",
         "h1": "EZ2 9PM Result Today",
         "lede": "The 9:00 PM EZ2 (2D Lotto) result, the last pair drawn each day.",
         "paras": [
@@ -673,7 +673,7 @@ SESSION_COPY = {
             "the six-number games.",
             "The pair below is the 9:00 PM combination with its own prize and winner count. If PCSO "
             "has not published the evening draw yet, the panel says Pending and the latest available "
-            "9:00 PM pair is listed with its own date — no daytime result is ever moved into this "
+            "9:00 PM pair is listed with its own date. No daytime result is ever moved into this "
             "slot.",
         ],
         "faq": [
@@ -690,7 +690,7 @@ SESSION_COPY = {
 }
 
 # ---------------------------------------------------------------------------
-# Prize tiers — five six-number games.
+# Prize tiers: five six-number games.
 #   Post-1 Feb 2026 PCSO prize matrix (ticket P25; GMA/PCSO announcement).
 #   Match 5 and Match 4 are FIXED SHARED POOLS, divided equally among all
 #   winners at that level; Match 3 is a fixed amount per winning ticket.
@@ -706,32 +706,32 @@ SESSION_COPY = {
 PRIZE_TIERS = {
     "6-58": [
         ("Match 6", "Jackpot", "Shared equally between all jackpot tickets; minimum advertised jackpot 75,000,000"),
-        ("Match 5", "1,500,000", "Shared prize pool — divided equally among all Match 5 winners"),
-        ("Match 4", "1,400,000", "Shared prize pool — divided equally among all Match 4 winners"),
+        ("Match 5", "1,500,000", "Shared prize pool, divided equally among all Match 5 winners"),
+        ("Match 4", "1,400,000", "Shared prize pool, divided equally among all Match 4 winners"),
         ("Match 3", "100", "Fixed prize per winning ticket"),
     ],
     "6-55": [
         ("Match 6", "Jackpot", "Shared equally between all jackpot tickets; minimum advertised jackpot 45,000,000"),
-        ("Match 5", "1,400,000", "Shared prize pool — divided equally among all Match 5 winners"),
-        ("Match 4", "1,300,000", "Shared prize pool — divided equally among all Match 4 winners"),
+        ("Match 5", "1,400,000", "Shared prize pool, divided equally among all Match 5 winners"),
+        ("Match 4", "1,300,000", "Shared prize pool, divided equally among all Match 4 winners"),
         ("Match 3", "60", "Fixed prize per winning ticket"),
     ],
     "6-49": [
         ("Match 6", "Jackpot", "Shared equally between all jackpot tickets; minimum advertised jackpot 25,000,000"),
-        ("Match 5", "1,300,000", "Shared prize pool — divided equally among all Match 5 winners"),
-        ("Match 4", "1,200,000", "Shared prize pool — divided equally among all Match 4 winners"),
+        ("Match 5", "1,300,000", "Shared prize pool, divided equally among all Match 5 winners"),
+        ("Match 4", "1,200,000", "Shared prize pool, divided equally among all Match 4 winners"),
         ("Match 3", "50", "Fixed prize per winning ticket"),
     ],
     "6-45": [
         ("Match 6", "Jackpot", "Shared equally between all jackpot tickets; minimum advertised jackpot 15,000,000"),
-        ("Match 5", "1,200,000", "Shared prize pool — divided equally among all Match 5 winners"),
-        ("Match 4", "1,100,000", "Shared prize pool — divided equally among all Match 4 winners"),
+        ("Match 5", "1,200,000", "Shared prize pool, divided equally among all Match 5 winners"),
+        ("Match 4", "1,100,000", "Shared prize pool, divided equally among all Match 4 winners"),
         ("Match 3", "30", "Fixed prize per winning ticket"),
     ],
     "6-42": [
         ("Match 6", "Jackpot", "Shared equally between all jackpot tickets; minimum advertised jackpot 10,000,000"),
-        ("Match 5", "1,100,000", "Shared prize pool — divided equally among all Match 5 winners"),
-        ("Match 4", "1,000,000", "Shared prize pool — divided equally among all Match 4 winners"),
+        ("Match 5", "1,100,000", "Shared prize pool, divided equally among all Match 5 winners"),
+        ("Match 4", "1,000,000", "Shared prize pool, divided equally among all Match 4 winners"),
         ("Match 3", "20", "Fixed prize per winning ticket"),
     ],
 }
@@ -774,12 +774,12 @@ CLAIM_STEPS = [
      "week."),
     ("Go to the right office",
      "Small prizes are paid at authorised lotto outlets and PCSO branches. Larger amounts are "
-     "processed at a PCSO branch, and the largest prizes — jackpots in particular — are processed at "
+     "processed at a PCSO branch, and the largest prizes, jackpots in particular, are processed at "
      "the PCSO main office. The threshold for each step is set by PCSO and does change, so ask at the "
      "branch or check pcso.gov.ph before travelling."),
     ("Bring valid identification",
      "A valid government-issued ID is required. For a prize claimed on behalf of someone else, PCSO "
-     "requires an authorisation and the ID of both people. Bring the winning ticket itself — a photo "
+     "requires an authorisation and the ID of both people. Bring the winning ticket itself. A photo "
      "or a screenshot is not a ticket."),
     ("Expect validation time for a jackpot",
      "A jackpot claim is verified before it is paid: the ticket is validated against the draw record "
@@ -838,8 +838,8 @@ HOME_SECTIONS = [
         "drawn once. Swertres, also called 3D Lotto, draws three digits from 0 to 9 at 2:00 PM, "
         "5:00 PM and 9:00 PM. EZ2, also called 2D Lotto, draws two numbers from 1 to 31 at the same "
         "three times. Between them that is six digit-game results every day, seven days a week.",
-        "The six-number games — Ultra Lotto 6/58, Grand Lotto 6/55, Super Lotto 6/49, Mega Lotto 6/45 "
-        "and Lotto 6/42 — each draw once, at 9:00 PM, on three days a week. 6D Lotto and 4D Lotto also "
+        "The six-number games (Ultra Lotto 6/58, Grand Lotto 6/55, Super Lotto 6/49, Mega Lotto 6/45 "
+        "and Lotto 6/42) each draw once, at 9:00 PM, on three days a week. 6D Lotto and 4D Lotto also "
         "draw once a day, at 9:00 PM, on their own three days. Because the evening hour carries most "
         "of the board, the 9:00 PM block is the single busiest moment for results traffic in the "
         "Philippines, and it is the moment this page is rebuilt most often.",
@@ -870,7 +870,7 @@ HOME_SECTIONS = [
         "release, and the 9:00 PM block is refreshed most often.",
         "When a draw has not been released, the page says Pending and shows the most recent result we "
         "hold with its own date attached. We never move an older combination into today&rsquo;s slot "
-        "to make the board look complete — a result that looks current but is a day old is worse than "
+        "to make the board look complete. A result that looks current but is a day old is worse than "
         "no result at all.",
     ]),
     ("Reading the archive", [
@@ -901,7 +901,7 @@ HOME_FAQ_EXTRA = [
      "followed by Grand Lotto 6/55, Super Lotto 6/49, Mega Lotto 6/45 and Lotto 6/42. The actual "
      "amount for a given draw is the figure PCSO announces for that draw."),
     ("How many PCSO draws happen in one day?",
-     "Six digit-game draws — Swertres and EZ2 at 2:00 PM, 5:00 PM and 9:00 PM — plus the 9:00 PM "
+     "Six digit-game draws (Swertres and EZ2 at 2:00 PM, 5:00 PM and 9:00 PM), plus the 9:00 PM "
      "lotto, 6D and 4D draws on the days those games are scheduled."),
     ("Do you post results on holidays?",
      "Draws run daily for Swertres and EZ2, and on their scheduled days for the other games. If PCSO "
@@ -919,8 +919,8 @@ EZ2_HEARING_PARAS = [
     "EZ2 hearing works the same way as Swertres hearing: two numbers from 1 to 31 get passed around "
     "before the draw, and by the evening they look like a prediction. They are not. The table below is "
     "a count of what has actually been drawn in recent EZ2 draws, nothing more.",
-    "Two things make EZ2 pairs feel more predictable than they are. The range is small — 31 numbers "
-    "against Swertres&rsquo;s ten digits — so repeats look frequent, and the same number can appear "
+    "Two things make EZ2 pairs feel more predictable than they are. The range is small, 31 numbers "
+    "against Swertres&rsquo;s ten digits, so repeats look frequent, and the same number can appear "
     "twice in one draw. Neither changes the odds of the next draw: each of the 31 numbers is drawn "
     "independently every time.",
     "If you follow hearing numbers, treat them as entertainment. The official pair for today is on the "
@@ -951,7 +951,7 @@ RESULT_NOTES = {
         "independently.",
         "Swertres pays fixed rates rather than a shared pool: a Straight hit on a P10 play pays P4,500 "
         "in every slot, which is why the table shows the same prize column for most draws. The winner "
-        "count moves a lot between slots — an afternoon draw and an evening draw rarely pay the same "
+        "count moves a lot between slots. An afternoon draw and an evening draw rarely pay the same "
         "number of tickets.",
     ],
     "ez2": [
@@ -959,7 +959,7 @@ RESULT_NOTES = {
         "recent draws with their date, prize and winner count, so the same pair appearing twice in a "
         "week is visible at a glance rather than buried in the archive.",
         "A Straight hit pays P4,000 per P10 play and Rambol pays P2,000, both fixed by PCSO. Because "
-        "the pool is fixed, a draw with many winners pays exactly the same rate as a draw with one — "
+        "the pool is fixed, a draw with many winners pays exactly the same rate as a draw with one, "
         "unlike the six-number games, where the jackpot is divided between winning tickets.",
     ],
     "6-58": [
@@ -968,7 +968,7 @@ RESULT_NOTES = {
         "announced for the draw, not a projection of what the next one might reach.",
         "The jackpot is pari-mutuel: every ticket matching all six numbers shares the pool equally. "
         "Matching five or four numbers shares a fixed prize pool with the other winners at that level, "
-        "and matching three pays a fixed amount — and that is why a draw with no jackpot winner still "
+        "and matching three pays a fixed amount, and that is why a draw with no jackpot winner still "
         "has a winner count on this page.",
     ],
     "6-55": [
@@ -1021,7 +1021,7 @@ RESULT_NOTES = {
 
 
 # ---------------------------------------------------------------------------
-# Batch 3 — long-tail landing pages (built from the confirmed keyword map)
+# Batch 3: long-tail landing pages (built from the confirmed keyword map)
 # ---------------------------------------------------------------------------
 
 # Names searchers use instead of the official game name. Kept short on purpose:
@@ -1037,11 +1037,11 @@ GAME_ALIASES = {
 # all three; the six-number Lotto games, 6D and 4D only run at 9:00 PM.
 SLOT_AGG = {
     "9pm": {
-        "desc": "All PCSO 9PM results in one place: Swertres, EZ2 and tonight's Lotto games with numbers, prize and winner count.",
+        "desc": "All PCSO 9PM results in one place: Swertres, EZ2 and tonight's Lotto games with numbers, prize and winner count. Updated every night after the draws.",
         "path": "/9pm-lotto-result-today/",
-        "title": "9PM Lotto Result Today — All PCSO 9PM Draws",
+        "title": "9PM Lotto Result Today: All PCSO 9PM Draws",
         "h1": "9PM Lotto Result Today",
-        "lede": "Every PCSO game drawn at 9:00 PM in one place — Swertres and EZ2 every night, plus "
+        "lede": "Every PCSO game drawn at 9:00 PM in one place: Swertres and EZ2 every night, plus "
                 "whichever Lotto games are scheduled for the evening. Winning numbers, announced "
                 "prize and winner count, published in Philippine time.",
         "intro": [
@@ -1055,7 +1055,7 @@ SLOT_AGG = {
             "6/49 runs Tuesday, Thursday and Sunday; Mega Lotto 6/45 runs Monday, Wednesday and "
             "Friday; Lotto 6/42 runs Tuesday, Thursday and Saturday; 6D runs Tuesday, Thursday and "
             "Saturday; and 4D runs Monday, Wednesday and Friday. If a game is not on tonight's list, "
-            "it is not drawn tonight — the numbers are not missing.",
+            "it is not drawn tonight, so the numbers are not missing.",
             "Results are published as PCSO releases them. A game that has not been drawn yet is shown "
             "as pending with the date of its last released draw underneath, so an old result never "
             "sits where tonight's numbers should be. Prize amounts are the announced figures for that "
@@ -1074,7 +1074,7 @@ SLOT_AGG = {
              "Wednesday and Friday."),
             ("Why is a game I expected missing from this page?",
              "Two reasons only: it is not scheduled to draw tonight, or PCSO has not released the "
-             "result yet. In both cases the page never substitutes last week's numbers — a pending "
+             "result yet. In both cases the page never substitutes last week's numbers. A pending "
              "game stays pending and shows when it was last drawn."),
             ("Are the 9PM results on this page official?",
              "The winning combinations, prizes and winner counts are republished from the official "
@@ -1086,15 +1086,15 @@ SLOT_AGG = {
         ],
     },
     "5pm": {
-        "desc": "The 5PM Swertres and EZ2 results today with prizes and winner counts, plus two weeks of afternoon draws in Philippine time.",
+        "desc": "The 5PM Swertres and EZ2 results today with prizes and winner counts, plus two weeks of afternoon draws in Philippine time. Updated after each draw.",
         "path": "/5pm-lotto-result-today/",
-        "title": "5PM Lotto Result Today — Swertres and EZ2 Draws",
+        "title": "5PM Lotto Result Today: Swertres and EZ2 Draws",
         "h1": "5PM Lotto Result Today",
         "lede": "The 5:00 PM Swertres and EZ2 results, with the announced prize and winner count for "
                 "each draw and the last two weeks of late-afternoon results underneath.",
         "intro": [
-            "The 5:00 PM draw is the middle of the three daily digit draws. Only two games run in it — "
-            "Swertres (3D Lotto) and EZ2 (2D Lotto) — because the six-number Lotto games, 6D and 4D "
+            "The 5:00 PM draw is the middle of the three daily digit draws. Only two games run in it, "
+            "Swertres (3D Lotto) and EZ2 (2D Lotto), because the six-number Lotto games, 6D and 4D "
             "are all settled in the evening slot. That makes this the shortest results page of the "
             "day: two combinations, two prize figures, two winner counts.",
             "Because a 5:00 PM ticket is settled against the 5:00 PM draw and nothing else, the draw "
@@ -1124,9 +1124,9 @@ SLOT_AGG = {
         ],
     },
     "2pm": {
-        "desc": "The 2PM Swertres and EZ2 results today with prizes and winner counts, plus recent midday draws in Philippine time.",
+        "desc": "The 2PM Swertres and EZ2 results today with prizes and winner counts, plus recent midday draws in Philippine time. Updated after the midday draw.",
         "path": "/2pm-lotto-result-today/",
-        "title": "2PM Lotto Result Today — Swertres and EZ2 Results",
+        "title": "2PM Lotto Result Today: Swertres and EZ2 Results",
         "h1": "2PM Lotto Result Today",
         "lede": "The 2:00 PM Swertres and EZ2 results for today, with prizes, winner counts and recent "
                 "midday draws in Philippine time.",
@@ -1163,11 +1163,11 @@ SLOT_AGG = {
 }
 
 BY_DATE_COPY = {
-    "desc": "Pick any draw date and see every PCSO result released that day. Complete archive from January 2024 to today.",
+    "desc": "Pick any draw date and see every PCSO result released that day. Complete archive from January 2024 to today. Every date lists all nine games.",
     "path": "/pcso-lotto-results-by-date/",
-    "title": "PCSO Lotto Results by Date — Full Archive",
+    "title": "PCSO Lotto Results by Date: Full Archive",
     "h1": "PCSO Lotto Results by Date",
-    "lede": "Pick any draw date and see every PCSO result released that day — Swertres, EZ2, and the "
+    "lede": "Pick any draw date and see every PCSO result released that day: Swertres, EZ2, and the "
             "Lotto games scheduled for it. The full archive runs from January 2024 to today.",
     "intro": [
         "Results are easier to find by date than by game when you are holding an old ticket or checking "
@@ -1203,11 +1203,11 @@ BY_DATE_COPY = {
 
 GAME_HISTORY_COPY = {
     "swertres": {
-        "desc": "Every Swertres draw in the archive, newest first: 2PM, 5PM and 9PM combinations for each draw day since 2024.",
+        "desc": "Every Swertres draw in the archive, newest first: 2PM, 5PM and 9PM combinations for each draw day since January 2024. Updated daily after each draw.",
         "path": "/swertres-result-history/",
-        "title": "Swertres Result History — Every Draw Since 2024",
+        "title": "Swertres Result History: Every Draw Since 2024",
         "h1": "Swertres Result History",
-        "lede": "Every Swertres (3D Lotto) draw we hold, newest first — one row per day with the 2:00 PM, "
+        "lede": "Every Swertres (3D Lotto) draw we hold, newest first, one row per day with the 2:00 PM, "
                 "5:00 PM and 9:00 PM combinations side by side.",
         "intro": [
             "Swertres is drawn three times a day, every day, which makes it the fastest-moving game PCSO "
@@ -1219,7 +1219,7 @@ GAME_HISTORY_COPY = {
             "above the table jumps straight to a given month, which is quicker than scrolling when you "
             "are looking for a date from a year ago.",
             "A note on reading the numbers: repeated digits such as 7-7-7 are ordinary Swertres results, "
-            "not anomalies — each of the three positions is drawn independently from 0 to 9. Past "
+            "not anomalies. Each of the three positions is drawn independently from 0 to 9. Past "
             "frequency says nothing about the next draw, so the counts in the summary above describe "
             "what already happened and are not a forecast.",
         ],
@@ -1241,9 +1241,9 @@ GAME_HISTORY_COPY = {
         ],
     },
     "6-49": {
-        "desc": "Every Super Lotto 6/49 draw on file with winning numbers, announced jackpot and winner count, newest first.",
+        "desc": "Every Super Lotto 6/49 draw on file since January 2024, newest first, with winning numbers, announced jackpot and winner count. Updated after each draw.",
         "path": "/6-49-lotto-result-history/",
-        "title": "6/49 Lotto Result History — Super Lotto Archive",
+        "title": "6/49 Lotto Result History: Super Lotto Archive",
         "h1": "6/49 Lotto Result History",
         "lede": "Every Super Lotto 6/49 draw in the archive, newest first, with the announced jackpot and "
                 "the number of winners for each draw.",
@@ -1263,7 +1263,7 @@ GAME_HISTORY_COPY = {
         ],
         "faq": [
             ("How often is 6/49 drawn?",
-             "Three times a week — Tuesday, Thursday and Sunday at 9:00 PM Philippine time. There is no "
+             "Three times a week: Tuesday, Thursday and Sunday at 9:00 PM Philippine time. There is no "
              "Monday, Wednesday, Friday or Saturday 6/49 draw."),
             ("What happens when nobody wins 6/49?",
              "The jackpot rolls over into the next scheduled draw, so the advertised amount climbs across "
@@ -1280,9 +1280,9 @@ GAME_HISTORY_COPY = {
 }
 
 HEARING_HUB = {
-    "desc": "What lotto hearing means, the Swertres and EZ2 hearing pages, and why hearing numbers are unofficial and not a forecast.",
+    "desc": "What lotto hearing means, the Swertres and EZ2 hearing pages, and why hearing numbers are unofficial and not a forecast. Read it as entertainment.",
     "path": "/lotto-hearing-today/",
-    "title": "Lotto Hearing Today — Swertres and EZ2 Guide",
+    "title": "Lotto Hearing Today: Swertres and EZ2 Guide",
     "h1": "Lotto Hearing Today",
     "lede": "What a hearing is, where the Swertres and EZ2 hearing pages sit, and why hearing numbers "
             "are not official results. Clearly labelled as unofficial throughout.",
@@ -1320,7 +1320,7 @@ HEARING_HUB = {
          "On the Swertres result page and the EZ2 result page. The 9PM, 5PM and 2PM aggregate pages "
          "collect each slot's results in one place, with prizes and winner counts."),
         ("Why do people still follow hearing numbers?",
-         "Because it is a social habit as much as anything else — numbers get shared in group chats and "
+         "Because it is a social habit as much as anything else. Numbers get shared in group chats and "
          "gain weight through repetition. It is fine as entertainment; it is not a method, and it should "
          "never be a reason to spend more than you planned."),
     ],

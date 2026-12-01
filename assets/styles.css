@@ -1,3 +1,5 @@
+/* Hallmark · checked: 2026-12-01 · genre: editorial · theme: warm paper, deep teal, gold / floor: 0 FAIL · fixed: 7a, 19, 20, 26a, 34, 48, 54, 67 · contrast: gold 3.07 to 5.91, muted 4.13 to 4.90 · v2.0.0 */
+/* Critique: a results board whose one job is the latest draw per game; the prize figure is the signature, so the contrast budget goes to the gold text; labels are sentence case, one step smaller. */
 /* Luminavale - design system
    Palette: warm paper, deep teal, gold. Mobile first, no fixed widths. */
 
@@ -7,17 +9,40 @@
   --surface: #ffffff;
   --ink: #12232c;
   --ink-soft: #405158;
-  --muted: #64747b;
+  --muted: #5a686f;
   --brand: #0b5b57;
   --brand-dark: #08433f;
   --brand-light: #12756d;
-  --gold: #c8851f;
+  --gold: #8a5a10;
   --gold-light: #e8c179;
   --gold-wash: #fbf1dd;
   --line: #e6dbc9;
   --line-strong: #d6c8b0;
   --danger: #9a3b1e;
   --danger-wash: #fbeee6;
+  --white-82: rgba(255, 255, 255, 0.82);
+  --white-72: rgba(255, 255, 255, 0.72);
+  --white-66: rgba(255, 255, 255, 0.66);
+  --white-58: rgba(255, 255, 255, 0.58);
+  --white-45: rgba(255, 255, 255, 0.45);
+  --white-14: rgba(255, 255, 255, 0.14);
+  --paper-94: rgba(250, 246, 238, 0.94);
+  --gold-light-35: rgba(232, 193, 121, 0.35);
+  --brand-25: rgba(11, 91, 87, 0.25);
+  --brand-16: rgba(11, 91, 87, 0.16);
+  --brand-10: rgba(11, 91, 87, 0.1);
+  --ink-06: rgba(18, 35, 44, 0.06);
+  --row-alt: #fcfaf4;
+  --warn-line: #eccdb9;
+  --warn-ink: #6f3320;
+  --wa-line: #bfe3c8;
+  --wa-ink: #1c6b3c;
+  --fb-line: #c9d6ee;
+  --fb-ink: #1d3f7a;
+  --vi-line: #d9c8ea;
+  --vi-ink: #5b2d86;
+  --tg-line: #c3e2ee;
+  --tg-ink: #17607a;
 
   --radius-sm: 10px;
   --radius: 16px;
@@ -49,10 +74,12 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
 }
 
 body {
   margin: 0;
+  overflow-x: clip;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-body);
@@ -75,6 +102,11 @@ a {
 
 a:hover {
   color: var(--brand-dark);
+}
+
+:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
 }
 
 h1,
@@ -122,7 +154,7 @@ ol {
   left: -9999px;
   top: 0;
   background: var(--brand);
-  color: #fff;
+  color: var(--surface);
   padding: 0.75rem 1rem;
   z-index: 50;
 }
@@ -137,7 +169,7 @@ ol {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(250, 246, 238, 0.94);
+  background: var(--paper-94);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--line);
 }
@@ -181,8 +213,6 @@ ol {
   font-style: normal;
   font-size: 0.72rem;
   color: var(--muted);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .nav-toggle {
@@ -267,15 +297,15 @@ ol {
 .nav-link.is-active {
   background: var(--brand);
   border-color: var(--brand);
-  color: #fff;
+  color: var(--surface);
 }
 
 /* ---------- hero ---------- */
 
 .hero {
   background:
-    radial-gradient(circle at 12% -10%, rgba(232, 193, 121, 0.35), transparent 45%),
-    radial-gradient(circle at 88% 0%, rgba(11, 91, 87, 0.16), transparent 42%),
+    radial-gradient(circle at 12% -10%, var(--gold-light-35), transparent 45%),
+    radial-gradient(circle at 88% 0%, var(--brand-16), transparent 42%),
     var(--paper-2);
   border-bottom: 1px solid var(--line);
 }
@@ -284,14 +314,6 @@ ol {
   padding-block: clamp(2rem, 6vw, 3.5rem);
 }
 
-.eyebrow {
-  font-size: 0.75rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--brand);
-  font-weight: 600;
-  margin-bottom: 0.6rem;
-}
 
 .hero h1 {
   font-size: var(--fs-hero);
@@ -324,8 +346,6 @@ ol {
 .hero-date-label,
 .countdown-label {
   font-size: 0.72rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 
@@ -345,13 +365,13 @@ ol {
   gap: 0.15rem;
   padding: 1rem 1.15rem;
   background: var(--brand);
-  color: #fff;
+  color: var(--surface);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
 
 .countdown-label {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--white-72);
 }
 
 .countdown-value {
@@ -364,7 +384,7 @@ ol {
 
 .countdown-note {
   font-size: var(--fs-small);
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--white-72);
 }
 
 /* ---------- sections ---------- */
@@ -509,7 +529,7 @@ ol {
   font-family: var(--font-num);
   font-size: clamp(0.9rem, 3vw, 1.05rem);
   line-height: 1;
-  box-shadow: inset 0 -2px 0 rgba(18, 35, 44, 0.06);
+  box-shadow: inset 0 -2px 0 var(--ink-06);
 }
 
 .ball--gold {
@@ -537,7 +557,7 @@ ol {
 }
 
 .panel--pending {
-  background: #fcfaf5;
+  background: var(--row-alt);
   border-style: dashed;
 }
 
@@ -565,8 +585,6 @@ ol {
 
 .slot {
   font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   padding: 0.25rem 0.6rem;
   border-radius: 999px;
   background: var(--paper-2);
@@ -608,8 +626,6 @@ ol {
 
 .stat-label {
   font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 
@@ -673,8 +689,6 @@ ol {
 
 .today-state {
   font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--muted);
   text-align: right;
 }
@@ -759,8 +773,6 @@ ol {
 
 .row-game {
   font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--brand);
   font-weight: 600;
 }
@@ -906,7 +918,7 @@ ol {
   height: 2rem;
   border-radius: 999px;
   background: var(--brand);
-  color: #fff;
+  color: var(--surface);
   font-family: var(--font-num);
   font-size: 0.9rem;
 }
@@ -996,7 +1008,7 @@ ol {
   padding: 0 1.2rem;
   border-radius: 999px;
   background: var(--brand);
-  color: #fff;
+  color: var(--surface);
   text-decoration: none;
   font-weight: 600;
   font-size: 0.92rem;
@@ -1005,7 +1017,7 @@ ol {
 
 .btn:hover {
   background: var(--brand-dark);
-  color: #fff;
+  color: var(--surface);
 }
 
 .btn--ghost {
@@ -1104,11 +1116,11 @@ ol {
 
 .warn-box {
   background: var(--danger-wash);
-  border: 1px solid #eccdb9;
+  border: 1px solid var(--warn-line);
   border-radius: var(--radius);
   padding: 1rem 1.1rem;
   font-size: 0.94rem;
-  color: #6f3320;
+  color: var(--warn-ink);
   margin-bottom: 1.4rem;
 }
 
@@ -1167,7 +1179,7 @@ ol {
 
 .site-footer {
   background: var(--brand-dark);
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--white-82);
   padding-block: clamp(2rem, 5vw, 3rem) 1.5rem;
   margin-top: 0;
 }
@@ -1181,20 +1193,18 @@ ol {
   font-family: var(--font-head);
   font-size: 1.3rem;
   font-weight: 800;
-  color: #fff;
+  color: var(--surface);
   margin-bottom: 0.5rem;
 }
 
 .footer-note {
   font-size: 0.88rem;
-  color: rgba(255, 255, 255, 0.66);
+  color: var(--white-66);
   max-width: 34ch;
 }
 
 .footer-col h2 {
   font-size: 0.78rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--gold-light);
   margin-bottom: 0.7rem;
 }
@@ -1205,30 +1215,30 @@ ol {
 }
 
 .footer-col a {
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--white-82);
   text-decoration: none;
   font-size: 0.9rem;
 }
 
 .footer-col a:hover {
-  color: #fff;
+  color: var(--surface);
   text-decoration: underline;
 }
 
 .footer-legal {
   margin-top: 1.8rem;
   padding-top: 1.2rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 1px solid var(--white-14);
 }
 
 .footer-legal p {
   font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.58);
+  color: var(--white-58);
   margin-bottom: 0.5rem;
 }
 
 .footer-copy {
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--white-45);
 }
 
 /* ---------- responsive ---------- */
@@ -1335,8 +1345,6 @@ ol {
 .data-table th {
   text-align: left;
   font-size: 0.74rem;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   color: var(--muted);
   font-weight: 600;
   padding: 0.7rem 1rem;
@@ -1353,7 +1361,7 @@ ol {
 }
 
 .data-table tbody tr:nth-child(even) {
-  background: #fcfaf4;
+  background: var(--row-alt);
 }
 
 .data-table tbody tr:last-child td {
@@ -1364,7 +1372,7 @@ ol {
   color: var(--brand);
   text-decoration: none;
   font-weight: 500;
-  border-bottom: 1px solid rgba(11, 91, 87, 0.25);
+  border-bottom: 1px solid var(--brand-25);
 }
 
 .data-table a:hover {
@@ -1383,14 +1391,12 @@ ol {
   padding: 0.18rem 0.5rem;
   border-radius: 999px;
   font-size: 0.72rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   font-weight: 600;
   white-space: nowrap;
 }
 
 .state--ok {
-  background: rgba(11, 91, 87, 0.1);
+  background: var(--brand-10);
   color: var(--brand);
 }
 
@@ -1418,8 +1424,6 @@ ol {
 
 .share-label {
   font-size: 0.74rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--muted);
   margin-right: 0.25rem;
 }
@@ -1446,23 +1450,23 @@ ol {
 }
 
 .share-btn--whatsapp {
-  border-color: #bfe3c8;
-  color: #1c6b3c;
+  border-color: var(--wa-line);
+  color: var(--wa-ink);
 }
 
 .share-btn--facebook {
-  border-color: #c9d6ee;
-  color: #1d3f7a;
+  border-color: var(--fb-line);
+  color: var(--fb-ink);
 }
 
 .share-btn--viber {
-  border-color: #d9c8ea;
-  color: #5b2d86;
+  border-color: var(--vi-line);
+  color: var(--vi-ink);
 }
 
 .share-btn--telegram {
-  border-color: #c3e2ee;
-  color: #17607a;
+  border-color: var(--tg-line);
+  color: var(--tg-ink);
 }
 
 .section-head--spaced {
@@ -1525,7 +1529,7 @@ ol {
   height: 2.1rem;
   border-radius: 50%;
   background: var(--brand);
-  color: #fff;
+  color: var(--surface);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1565,7 +1569,7 @@ ol {
   }
 
   .data-table tbody tr:nth-child(even) {
-    background: #fcfaf4;
+    background: var(--row-alt);
   }
 
   .data-table td {
@@ -1582,8 +1586,6 @@ ol {
     content: attr(data-label);
     flex: 0 0 auto;
     font-size: 0.72rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--muted);
     text-align: left;
   }
@@ -1607,7 +1609,7 @@ ol {
 }
 
 /* ------------------------------------------------------------------
-   Batch 3 — long-tail landing pages
+   Batch 3: long-tail landing pages
    ------------------------------------------------------------------ */
 
 .alias-line {

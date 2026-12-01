@@ -1,4 +1,4 @@
-"""Per-game monthly archives for luminavale.com — /<base>-result/YYYY/MM/.
+"""Per-game monthly archives for luminavale.com: /<base>-result/YYYY/MM/.
 
 The result pages under /<base>-result/ answer "what did the last draw do", and
 /result/YYYY/MM/ mixes every game into one board. The per-game month page is
@@ -80,13 +80,13 @@ def _family(name: str) -> str:
 def page_title(g, label: str) -> str:
     key = g["key"]
     if key == "swertres":
-        raw = "Swertres Results {} — 3D Lotto Draws".format(label)
+        raw = "Swertres Results {}: 3D Lotto Draws".format(label)
     elif key == "ez2":
-        raw = "EZ2 Results {} — 2D Lotto Draws".format(label)
+        raw = "EZ2 Results {}: 2D Lotto Draws".format(label)
     elif g["kind"] == "lotto":
-        raw = "{} Lotto Results {} — {} Draws".format(g["short"], label, _family(g["name"]))
+        raw = "{} Lotto Results {}: {} Draws".format(g["short"], label, _family(g["name"]))
     else:
-        raw = "{} Results {} — Monthly Draws".format(g["short"], label)
+        raw = "{} Results {}: Monthly Draws".format(g["short"], label)
     return _clip(raw, 60)
 
 
@@ -94,12 +94,12 @@ def page_description(g, label: str, draws: int) -> str:
     if g["kind"] == "digit":
         raw = (
             "All {n} {name} draws in {label}: winning numbers for every draw with prize and "
-            "winner count, each linked to its full result page."
+            "winner count, each linked to its full result page, in Philippine time."
         )
     else:
         raw = (
             "All {n} {name} draws in {label}: winning numbers, jackpot and winner count for "
-            "every draw, each linked to its PCSO result date."
+            "every draw, each linked to its PCSO result date, in Philippine time."
         )
     return _clip(raw.format(n=draws, name=g["name"], label=label), 158)
 
@@ -211,7 +211,7 @@ def build_game_month(ctx, g, year: int, month: int, months) -> bool:
             facts.append(("Slot prize", "{:,} per P10 play".format(common[0][0])))
     elif jacks:
         facts.append(
-            ("Jackpot range", "{} &ndash; {}".format(peso(min(jacks)), peso(max(jacks))))
+            ("Jackpot range", "{} to {}".format(peso(min(jacks)), peso(max(jacks))))
         )
         # Same tie rule: earliest draw wins, as on the live pages.
         biggest = max(
@@ -275,20 +275,20 @@ def build_game_month(ctx, g, year: int, month: int, months) -> bool:
     prize_head = "Prize per P10 play" if is_digit else "Jackpot"
     body_rows = []
     for r in rows:
-        prize_cell = peso(r["jackpot"]) if r.get("jackpot") is not None else "&mdash;"
+        prize_cell = peso(r["jackpot"]) if r.get("jackpot") is not None else "n/a"
         body_rows.append(
             (
                 '<a href="{}">{}</a>'.format(date_href(r["date"]), short_date(r["date"])),
                 esc(fmt_time(r["time"])),
                 balls(r["numbers"], gold=(g["kind"] == "lotto"), small=True),
                 prize_cell,
-                "{:,}".format(r["winners"]) if r.get("winners") is not None else "&mdash;",
+                "{:,}".format(r["winners"]) if r.get("winners") is not None else "n/a",
             )
         )
     table_html = table(
         ["Draw date", "Draw time", "Winning numbers", prize_head, "Winners"],
         body_rows,
-        caption="Every {} draw in {} &mdash; {} on {}".format(
+        caption="Every {} draw in {}: {} on {}".format(
             g["short"], label, _plural(n, "draw"), _plural(len(days), "draw day")
         ),
     )
@@ -306,7 +306,7 @@ def build_game_month(ctx, g, year: int, month: int, months) -> bool:
         (
             '<span class="balls"><span class="ball ball--small">{}</span></span>'.format(esc(num)),
             "{:,}".format(count),
-            "{:.0f}%".format(100.0 * count / n) if n else "&mdash;",
+            "{:.0f}%".format(100.0 * count / n) if n else "n/a",
         )
         for num, count in top
     ]
@@ -403,8 +403,8 @@ def build_game_month(ctx, g, year: int, month: int, months) -> bool:
 
     closing = (
         "Numbers are listed in the order PCSO released them, including a leading zero where the draw had one. "
-        "Figures on this page come from the published PCSO results for {} and are republished for reference only "
-        "&mdash; always confirm against the official PCSO release before claiming a prize.".format(esc(label))
+        "Figures on this page come from the published PCSO results for {} and are republished for reference only. "
+        "Always confirm against the official PCSO release before claiming a prize.".format(esc(label))
     )
 
     prose = "".join(
@@ -416,8 +416,7 @@ def build_game_month(ctx, g, year: int, month: int, months) -> bool:
     # ---- body ------------------------------------------------------------
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">{} &middot; Monthly board</p>\n'
-        "    <h1>{} Results &mdash; {}</h1>\n"
+        "    <h1>{} Results: {}</h1>\n"
         '    <p class="lede">Every {} draw released in {}: {} on {}, with winning numbers, prize '
         "and winner count. Philippine time.</p>\n"
         '    <div class="actions"><a class="btn btn--ghost" href="/{}-result/">{} latest result</a>'
@@ -449,12 +448,11 @@ def build_game_month(ctx, g, year: int, month: int, months) -> bool:
         "    <h2>Reading the {} board</h2>\n"
         '    <div class="prose">{}</div>\n'
         '    <div class="chips"><a class="chip" href="/{}-result/">{} result today</a>'
-        '<a class="chip" href="/result/{}/{:02d}/">{} &mdash; all games</a>'
+        '<a class="chip" href="/result/{}/{:02d}/">{}, all games</a>'
         '<a class="chip" href="/pcso-lotto-results-by-date/">Results by date</a></div>\n'
         "  </div>\n</section>\n\n"
         "{}"
     ).format(
-        esc(g["name"]),
         esc(g["short"]),
         esc(label),
         esc(g["short"]),

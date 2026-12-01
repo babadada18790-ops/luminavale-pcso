@@ -111,7 +111,7 @@ esc = html.escape
 
 def peso(value, short=False):
     if value is None:
-        return "&mdash;"
+        return "n/a"
     if short:
         if value >= 1_000_000:
             return "&#8369;{:.1f}M".format(value / 1_000_000)
@@ -413,7 +413,37 @@ def table(headers, rows, caption=None, cls="data-table"):
     )
 
 
+_DESC_TAILS = (
+    " Results are posted after each draw, with the announced prize and winner count.",
+    " Results are posted after each draw, with prizes and winners.",
+    " Results posted after each draw, with winners.",
+    " Results posted after each draw.",
+    " Updated after each draw.",
+    " Updated daily.",
+)
+
+
+def fit_desc(desc):
+    """Keep a meta description inside 140-160 characters.
+
+    Fixed templates are written to land in range on their own; data-driven
+    ones (game hubs, winner stories, month boards) vary with the numbers, so
+    a short tail is appended when the text falls short, and a long one is
+    clipped at a word boundary. Every tail states something true about the
+    page: results are posted after each draw, never estimated.
+    """
+    if len(desc) > 158:
+        return desc[:155].rsplit(" ", 1)[0] + "..."
+    if len(desc) >= 140:
+        return desc
+    for tail in _DESC_TAILS:
+        if 140 <= len(desc) + len(tail) <= 158:
+            return desc + tail
+    return desc
+
+
 def shell(path, title, desc, body, schemas=None, crumbs=None, og_type="website"):
+    desc = fit_desc(desc)
     canonical = C.BASE_URL + path
     blocks = []
     for s in schemas or []:
@@ -446,7 +476,7 @@ def shell(path, title, desc, body, schemas=None, crumbs=None, og_type="website")
         '<meta property="og:image:type" content="image/png">\n'
         '<meta property="og:image:width" content="1200">\n'
         '<meta property="og:image:height" content="630">\n'
-        '<meta property="og:image:alt" content="Luminavale — PCSO lotto results, every draw">\n'
+        '<meta property="og:image:alt" content="Luminavale: PCSO lotto results, every draw">\n'
         '<meta name="twitter:card" content="summary_large_image">\n'
         '<meta name="twitter:image" content="' + C.BASE_URL + '/assets/og-image.png">\n'
         '<meta name="twitter:title" content="' + esc(title) + '">\n'
@@ -663,7 +693,7 @@ def build_home():
                 fmt_time(r["time"]),
                 balls(r["numbers"], gold=(g["kind"] == "lotto"), small=True),
                 peso(r["jackpot"], short=True) if r["jackpot"] is not None else "Fixed",
-                "{:,}".format(r["winners"]) if r["winners"] is not None else "&mdash;",
+                "{:,}".format(r["winners"]) if r["winners"] is not None else "n/a",
             )
         )
     latest_table = table(
@@ -745,9 +775,8 @@ def build_home():
     body = (
         '<section class="hero">\n'
         '  <div class="wrap hero-inner">\n'
-        '    <p class="eyebrow">Philippine Charity Sweepstakes Office &middot; results board</p>\n'
         "    <h1>PCSO Lotto Results Today</h1>\n"
-        '    <p class="lede">Swertres (3D), EZ2 (2D) and the six-number Lotto games &mdash; winning '
+        '    <p class="lede">Swertres (3D), EZ2 (2D) and the six-number Lotto games: winning '
         "combinations, announced prizes and winner counts, in Philippine time.</p>\n"
         '    <div class="hero-bar">\n'
         '      <div class="hero-date">\n'
@@ -840,8 +869,8 @@ def build_home():
         "/",
         shell(
             "/",
-            "PCSO Lotto Results Today — Swertres, EZ2, 6/58",
-            "PCSO lotto results today in Philippine time: Swertres (3D), EZ2 (2D), 6/58, 6/55, 6/49, 6/45, 6/42, 6D and 4D, with prizes and winners.",
+            "PCSO Lotto Results Today: Swertres, EZ2, 6/58",
+            "PCSO lotto results today in Philippine time: Swertres (3D), EZ2 (2D), 6/58, 6/55, 6/49, 6/45, 6/42, 6D and 4D, with prizes and winners. Fresh after each draw.",
             body,
             schemas=[
                 faq_schema(faq_pairs),
@@ -904,7 +933,7 @@ def build_game_result(g):
                 fmt_time(r["time"]),
                 balls(r["numbers"], gold=(g["kind"] == "lotto"), small=True),
                 peso(r["jackpot"], short=True) if r["jackpot"] is not None else "Fixed prize",
-                "{:,}".format(r["winners"]) if r["winners"] is not None else "&mdash;",
+                "{:,}".format(r["winners"]) if r["winners"] is not None else "n/a",
             )
             for r in recent
         ],
@@ -980,11 +1009,10 @@ def build_game_result(g):
             for d in g["days"]
         )
 
-    heading = short_date(latest_day) + ("" if len(day_rows) == 1 else " &mdash; all three draws")
+    heading = short_date(latest_day) + ("" if len(day_rows) == 1 else ", all three draws")
     crumbs = [("Home", "/"), (g["short"] + " result", base)]
     body = (
         '<section class="page-head">\n<div class="wrap">\n'
-        '    <p class="eyebrow">{} &middot; {}</p>\n'
         "    <h1>{} Today</h1>\n"
         "    {}\n"
         '    <p class="lede">Winning numbers for {}, published in Philippine time with the announced {} '
@@ -1012,8 +1040,6 @@ def build_game_result(g):
         "    {}\n"
         "  </div>\n</section>"
     ).format(
-        esc(g["name"]),
-        esc(draw_days_text(g)),
         esc(g["kw"]),
         alias_html,
         esc(g["name"]),
@@ -1041,11 +1067,11 @@ def build_game_result(g):
     )
 
     if g["key"] == "swertres":
-        title = "Swertres Result Today — 3D Lotto 2PM, 5PM, 9PM"
+        title = "Swertres Result Today: 3D Lotto 2PM, 5PM, 9PM"
     elif g["key"] == "ez2":
-        title = "EZ2 Result Today — 2D Lotto 2PM, 5PM, 9PM"
+        title = "EZ2 Result Today: 2D Lotto 2PM, 5PM, 9PM"
     else:
-        title = g["kw"] + " Today — " + g["name"]
+        title = g["kw"] + " Today: " + g["name"]
 
     alt = "2PM, 5PM and 9PM" if g["days"] is None else draw_days_text(g)
     desc = "{} result for {}: {}. {} {}. Draws {} in Philippine time.".format(
@@ -1120,7 +1146,6 @@ def build_game_yesterday(g):
     crumbs = [("Home", "/"), (g["short"] + " result", "/" + g["base"] + "-result/"), ("Yesterday", base)]
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">{}</p>\n'
         "    <h1>{} Result Yesterday</h1>\n"
         '    <p class="lede">{}</p>\n'
         "  </div>\n</section>\n"
@@ -1133,7 +1158,6 @@ def build_game_yesterday(g):
         "    <h2>More on {}</h2>\n    {}\n"
         "  </div>\n</section>"
     ).format(
-        esc(g["name"]),
         esc(g["short"]),
         intro,
         panels,
@@ -1145,7 +1169,7 @@ def build_game_yesterday(g):
         game_links(g),
     )
     title = g["short"] + " Result Yesterday"
-    desc = "{} result for {}, Philippine time. All draw slots, announced prizes and winner counts.".format(
+    desc = "{} result for {}: all draw slots with winning numbers, announced prizes and winner counts, published in Philippine time.".format(
         g["name"], short_date(shown_day) if shown_day else "yesterday"
     )
     write_page(
@@ -1184,7 +1208,6 @@ def build_game_schedule(g):
     crumbs = [("Home", "/"), (g["short"] + " result", "/" + g["base"] + "-result/"), ("Schedule", base)]
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">{}</p>\n'
         "    <h1>{} Draw Schedule</h1>\n"
         '    <p class="lede">Draw days and times for {}, in Philippine time (UTC+8). {}</p>\n'
         "    {}\n"
@@ -1212,7 +1235,6 @@ def build_game_schedule(g):
         "    <h2>More on {}</h2>\n    {}\n"
         "  </div>\n</section>"
     ).format(
-        esc(g["name"]),
         esc(g["short"]),
         esc(g["name"]),
         rhythm,
@@ -1231,8 +1253,8 @@ def build_game_schedule(g):
         base,
         shell(
             base,
-            g["short"] + " Draw Schedule — Times in PHT",
-            "{} draw days and times in Philippine time, plus cut-off and result posting details.".format(g["name"]),
+            g["short"] + " Draw Schedule: Times in PHT",
+            "{} draw days and times in Philippine time, with the ticket cut-off, when results are posted, and the next scheduled draw for this game.".format(g["name"]),
             body,
             schemas=[breadcrumb_schema(crumbs)],
             crumbs=crumbs,
@@ -1288,7 +1310,6 @@ def build_game_prize(g):
     )
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">{}</p>\n'
         "    <h1>{} Prizes and Payout Rules</h1>\n"
         '    <p class="lede">How {} pays, what the advertised amounts mean, and where the official figures '
         "come from.</p>\n"
@@ -1312,7 +1333,6 @@ def build_game_prize(g):
         "    <h2>More on {}</h2>\n    {}\n"
         "  </div>\n</section>"
     ).format(
-        esc(g["name"]),
         esc(g["short"]),
         esc(g["name"]),
         jack,
@@ -1326,8 +1346,8 @@ def build_game_prize(g):
         base,
         shell(
             base,
-            g["short"] + " Prizes — Payout Rules and Tiers",
-            "How {} prizes work: jackpot sharing, consolation tiers and claiming rules, in Philippine pesos.".format(g["name"]),
+            g["short"] + " Prizes: Payout Rules and Tiers",
+            "How {} prizes work: jackpot sharing, consolation prize tiers, fixed payouts and claiming rules, in Philippine pesos. Updated for 2026.".format(g["name"]),
             body,
             schemas=[breadcrumb_schema(crumbs)],
             crumbs=crumbs,
@@ -1346,7 +1366,6 @@ def build_game_howto(g):
     crumbs = [("Home", "/"), (g["short"] + " result", "/" + g["base"] + "-result/"), ("How to play", base)]
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">{}</p>\n'
         "    <h1>How to Play {}</h1>\n"
         '    <p class="lede">The rules of {} in plain English: how many numbers you pick, how the draw '
         "works, and how a ticket wins.</p>\n"
@@ -1374,7 +1393,6 @@ def build_game_howto(g):
         "    <h2>More on {}</h2>\n    {}\n"
         "  </div>\n</section>"
     ).format(
-        esc(g["name"]),
         esc(g["short"]),
         esc(g["name"]),
         steps,
@@ -1391,8 +1409,8 @@ def build_game_howto(g):
         base,
         shell(
             base,
-            "How to Play {} — PCSO Rules Explained".format(g["short"]),
-            "Rules of {}: numbers to pick, draw times, play types and how a ticket wins, explained step by step.".format(g["name"]),
+            "How to Play {}: PCSO Rules Explained".format(g["short"]),
+            "Rules of {}: numbers to pick, draw times, play types and how a ticket wins, explained step by step for new players, in plain English.".format(g["name"]),
             body,
             schemas=[breadcrumb_schema(crumbs)],
             crumbs=crumbs,
@@ -1410,7 +1428,6 @@ def build_game_faq(g):
     crumbs = [("Home", "/"), (g["short"] + " result", "/" + g["base"] + "-result/"), ("FAQ", base)]
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">{}</p>\n'
         "    <h1>{} FAQ</h1>\n"
         '    <p class="lede">The questions people ask most about {}: draw times, prize rules and how '
         "results are published.</p>\n"
@@ -1421,13 +1438,13 @@ def build_game_faq(g):
         '<section class="section section--tint">\n  <div class="wrap">\n'
         "    <h2>More on {}</h2>\n    {}\n"
         "  </div>\n</section>"
-    ).format(esc(g["name"]), esc(g["short"]), esc(g["name"]), items, esc(g["name"]), game_links(g))
+    ).format(esc(g["short"]), esc(g["name"]), items, esc(g["name"]), game_links(g))
     write_page(
         base,
         shell(
             base,
-            "{} FAQ — Draw Times and Prizes".format(g["short"]),
-            "Answers about {}: draw schedule, prize tiers, play types and how results are verified.".format(g["name"]),
+            "{} FAQ: Draw Times and Prizes".format(g["short"]),
+            "Answers about {}: draw schedule, prize tiers, play types, ticket cost and how results are verified against the PCSO release.".format(g["name"]),
             body,
             schemas=[breadcrumb_schema(crumbs), faq_schema(g["faq"])],
             crumbs=crumbs,
@@ -1468,7 +1485,7 @@ def build_session_pages():
                     '<p class="panel-date">{} draw &middot; {}</p></div>'
                     '<span class="slot slot--pending">Pending</span></header>'
                     '<p class="pending-note">The {} draw has not been released yet. Latest available '
-                    '{} draw: {} &mdash; {}</p></article>'
+                    '{} draw: {}, {}</p></article>'
                 ).format(
                     esc(g["name"]),
                     slot["label"],
@@ -1485,7 +1502,7 @@ def build_session_pages():
                     '<a href="{}">{}</a>'.format(date_href(r["date"]), short_date(r["date"])),
                     balls(r["numbers"], gold=(g["kind"] == "lotto"), small=True),
                     peso(r["jackpot"], short=True) if r["jackpot"] is not None else "Fixed prize",
-                    "{:,}".format(r["winners"]) if r["winners"] is not None else "&mdash;",
+                    "{:,}".format(r["winners"]) if r["winners"] is not None else "n/a",
                 )
                 for r in recent
             ]
@@ -1535,7 +1552,6 @@ def build_session_pages():
             )
             body = (
                 '<section class="page-head">\n  <div class="wrap">\n'
-                '    <p class="eyebrow">{} &middot; {} draw &middot; {} PHT</p>\n'
                 "    <h1>{}</h1>\n"
                 '    <p class="lede">{}</p>\n'
                 "  </div>\n</section>\n"
@@ -1567,9 +1583,6 @@ def build_session_pages():
                 '    <div class="faq">{}</div>\n'
                 "  </div>\n</section>"
             ).format(
-                esc(g["name"]),
-                slot["label"],
-                slot["full"],
                 esc(copy["h1"]),
                 copy["lede"],
                 panel,
@@ -1578,7 +1591,7 @@ def build_session_pages():
                 ),
                 share_bar(
                     C.BASE_URL + path,
-                    "{} — {}".format(copy["h1"], short_date(latest["date"])),
+                    "{}: {}".format(copy["h1"], short_date(latest["date"])),
                 ),
                 esc(g["short"]),
                 slot["full"],
@@ -1659,7 +1672,7 @@ def build_today_page():
                 '<p class="panel-game">{}</p>'
                 '<p class="panel-date">{}</p></div>'
                 '<span class="slot slot--pending">{}</span></header>'
-                '<p class="pending-note">Latest available: {} &mdash; {}</p></article>'.format(
+                '<p class="pending-note">Latest available: {}, {}</p></article>'.format(
                     esc(g["name"]),
                     head_note,
                     badge,
@@ -1668,7 +1681,7 @@ def build_today_page():
                 )
             )
     status = (
-        '<p class="next-line">{} &mdash; draws released so far are shown above. A slot appears here only '
+        '<p class="next-line">{}. Draws released so far are shown above. A slot appears here only '
         "after PCSO publishes it.</p>".format(long_date(TODAY))
         if any_today
         else '<p class="next-line">No {} draw has been released yet. The board fills in through the day, '
@@ -1691,8 +1704,8 @@ def build_today_page():
                 prize = peso(match["jackpot"], short=True) if match["jackpot"] is not None else "Fixed"
             else:
                 state = '<span class="state state--wait">Pending</span>'
-                value = "&mdash;"
-                prize = "&mdash;"
+                value = "n/a"
+                prize = "n/a"
             if slot and g["key"] in ("swertres", "ez2"):
                 value = value + ' <a class="inline-link" href="/{}-result-{}/">{} page</a>'.format(
                     g["base"], slot["slug"], slot["label"]
@@ -1713,7 +1726,6 @@ def build_today_page():
     )
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">All games &middot; {}</p>\n'
         "    <h1>PCSO Lotto Results Today</h1>\n"
         '    <p class="lede">Every PCSO draw for {} in Philippine time: Swertres, EZ2, 6/58, 6/55, 6/49, '
         "6/45, 6/42, 6D and 4D.</p>\n"
@@ -1737,19 +1749,18 @@ def build_today_page():
         "  </div>\n</section>"
     ).format(
         long_date(TODAY),
-        long_date(TODAY),
         status,
         "".join(blocks),
         today_schedule,
         "".join('<a class="chip" href="/{}-result/">{}</a>'.format(g["base"], esc(g["short"])) for g in C.GAMES),
-        share_bar(C.BASE_URL + path, "PCSO lotto results today — " + short_date(TODAY)),
+        share_bar(C.BASE_URL + path, "PCSO lotto results today: " + short_date(TODAY)),
     )
     write_page(
         path,
         shell(
             path,
-            "PCSO Lotto Results Today — All Games, All Draws",
-            "All PCSO lotto results for today in Philippine time: Swertres, EZ2, 6/58, 6/55, 6/49, 6/45, 6/42, 6D and 4D, with prizes and winners.",
+            "PCSO Lotto Results Today: All Games, All Draws",
+            "All PCSO lotto results for today in Philippine time: Swertres, EZ2, 6/58, 6/55, 6/49, 6/45, 6/42, 6D and 4D, with prizes and winners. Fresh after each draw.",
             body,
             schemas=[breadcrumb_schema(crumbs)],
             crumbs=crumbs,
@@ -1776,7 +1787,6 @@ def build_yesterday_page():
     crumbs = [("Home", "/"), ("Results yesterday", path)]
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">All games &middot; {}</p>\n'
         "    <h1>PCSO Lotto Results Yesterday</h1>\n"
         '    <p class="lede">{}</p>\n'
         "  </div>\n</section>\n"
@@ -1790,7 +1800,6 @@ def build_yesterday_page():
         '<a class="chip chip--ghost" href="/result/">Full archive</a></div>\n'
         "  </div>\n</section>"
     ).format(
-        long_date(target),
         intro,
         '<div class="panel-grid">' + "".join(blocks) + "</div>" if blocks else '<div class="empty-state"><p>No draws were released on this date.</p></div>',
         link_day.year,
@@ -1802,8 +1811,8 @@ def build_yesterday_page():
         path,
         shell(
             path,
-            "PCSO Lotto Results Yesterday — All Draws",
-            "Complete PCSO lotto results for {}: Swertres, EZ2 and the six-number Lotto games, in Philippine time.".format(short_date(target)),
+            "PCSO Lotto Results Yesterday: All Draws",
+            "Complete PCSO lotto results for {}: Swertres, EZ2, 6/58, 6/55, 6/49, 6/45 and 6/42, with prizes and winner counts, in Philippine time.".format(short_date(target)),
             body,
             schemas=[breadcrumb_schema(crumbs)],
             crumbs=crumbs,
@@ -1873,8 +1882,8 @@ def build_date_page(day):
     # One link per game drawn today, straight to that game's current month board.
     # The board exists because the game drew inside this month (month_pages
     # builds a page for every game/month pair that has at least one draw).
-    month_boards = " &middot; ".join(
-        '<a href="/{}-result/{}/{:02d}/">{} &mdash; {}</a>'.format(
+    month_boards = ", ".join(
+        '<a href="/{}-result/{}/{:02d}/">{}, {}</a>'.format(
             g["base"], day.year, day.month, esc(g["short"]), day.strftime("%B %Y")
         )
         for g in C.GAMES
@@ -1882,8 +1891,7 @@ def build_date_page(day):
     )
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">Daily archive</p>\n'
-        "    <h1>PCSO Lotto Results &mdash; {}</h1>\n"
+        "    <h1>PCSO Lotto Results: {}</h1>\n"
         '    <p class="lede">Every draw released on {}, Philippine time. {} draw{} on this date.</p>\n'
         '    <div class="actions">{}</div>\n'
         "  </div>\n</section>\n"
@@ -1917,13 +1925,13 @@ def build_date_page(day):
         path,
         shell(
             path,
-            "PCSO Lotto Results — " + short_date(day),
-            "All PCSO draw results for {}: Swertres, EZ2 and Lotto winning numbers with prizes and winners.".format(short_date(day)),
+            "PCSO Lotto Results: " + short_date(day),
+            "All PCSO draw results for {}: Swertres, EZ2 and Lotto winning numbers, with announced prizes and winner counts for every draw.".format(short_date(day)),
             body,
             schemas=[
                 breadcrumb_schema(crumbs),
                 article_schema(
-                    "PCSO Lotto Results — " + short_date(day),
+                    "PCSO Lotto Results: " + short_date(day),
                     "Every PCSO draw released on {}: winning combinations, announced prizes and winner counts.".format(long_date(day)),
                     path,
                     "{}T{}:00+08:00".format(day.isoformat(), max(r["time"] for r in rows)[:2]),
@@ -1962,8 +1970,7 @@ def build_month_page(year, month):
     crumbs = [("Home", "/"), ("Archive", "/result/"), (month_name, path)]
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">Monthly archive</p>\n'
-        "    <h1>PCSO Lotto Results &mdash; {}</h1>\n"
+        "    <h1>PCSO Lotto Results: {}</h1>\n"
         '    <p class="lede">{} draw dates in {}. Each date page lists every game drawn that day.</p>\n'
         "  </div>\n</section>\n"
         '<section class="section">\n  <div class="wrap">\n'
@@ -1981,8 +1988,8 @@ def build_month_page(year, month):
         path,
         shell(
             path,
-            "PCSO Lotto Results — " + month_name,
-            "PCSO lotto results archive for {}: every draw date, all games, in Philippine time.".format(month_name),
+            "PCSO Lotto Results: " + month_name,
+            "PCSO lotto results archive for {}: every draw date that month, all nine games, with winning numbers, prizes and winner counts, in Philippine time.".format(month_name),
             body,
             schemas=[breadcrumb_schema(crumbs)],
             crumbs=crumbs,
@@ -2009,9 +2016,8 @@ def build_archive_index():
     crumbs = [("Home", "/"), ("Archive", path)]
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">Archive</p>\n'
         "    <h1>PCSO Lotto Results Archive</h1>\n"
-        '    <p class="lede">Every draw date from {} to {} &mdash; {:,} dates and {:,} draws.</p>\n'
+        '    <p class="lede">Every draw date from {} to {}, {:,} dates and {:,} draws in all.</p>\n'
         "  </div>\n</section>\n"
         '<section class="section">\n  <div class="wrap">\n'
         "    <h2>Recent dates</h2>\n"
@@ -2029,8 +2035,8 @@ def build_archive_index():
         path,
         shell(
             path,
-            "PCSO Lotto Results Archive — Every Draw Date",
-            "Browse every PCSO lotto result date since January 2024. Swertres, EZ2 and all Lotto games, day by day.",
+            "PCSO Lotto Results Archive: Every Draw Date",
+            "Browse every PCSO lotto result date since January 2024: Swertres, EZ2 and all Lotto games, day by day, with winning numbers, prizes and winner counts.",
             body,
             schemas=[breadcrumb_schema(crumbs)],
             crumbs=crumbs,
@@ -2060,8 +2066,7 @@ def build_winner_pages():
             ]
             body = (
                 '<section class="page-head">\n  <div class="wrap">\n'
-                '    <p class="eyebrow">{} &middot; {}</p>\n'
-                "    <h1>{} Jackpot Winner{} &mdash; {}, {}</h1>\n"
+                "    <h1>{} Jackpot Winner{}, {}, {}</h1>\n"
                 '    <p class="lede">{} winning ticket{} matched all six numbers in the {} draw of {}, '
                 "splitting the {} jackpot.</p>\n"
                 "  </div>\n</section>\n"
@@ -2081,8 +2086,6 @@ def build_winner_pages():
                 '<a class="btn btn--ghost" href="/result/{}/{:02d}/{:02d}/">All results for {}</a></div>\n'
                 "  </div>\n</section>"
             ).format(
-                esc(g["name"]),
-                r["date"].strftime("%B %Y"),
                 n,
                 "" if n == 1 else "s",
                 short_date(r["date"]),
@@ -2114,13 +2117,13 @@ def build_winner_pages():
                 path,
                 shell(
                     path,
-                    "{} {} Winner — {}".format(n, g["short"], short_date(r["date"])),
+                    "{} {} Winner: {}".format(n, g["short"], short_date(r["date"])),
                     desc[:160],
                     body,
                     schemas=[
                         breadcrumb_schema(crumbs),
                         article_schema(
-                            "{} {} Jackpot Winner — {}".format(n, g["short"], short_date(r["date"])),
+                            "{} {} Jackpot Winner: {}".format(n, g["short"], short_date(r["date"])),
                             desc[:160],
                             path,
                             "{}T{}:00+08:00".format(r["date"].isoformat(), r["time"][:2]),
@@ -2163,7 +2166,6 @@ def build_hearing_page():
     crumbs = [("Home", "/"), ("Swertres result", "/swertres-result/"), ("Hearing today", path)]
     body = (
         '<section class="page-head page-head--warn">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">Unofficial &middot; not a PCSO result</p>\n'
         "    <h1>Swertres Hearing Today</h1>\n"
         '    <p class="lede">&ldquo;Hearing&rdquo; is the local word for numbers players pass around before a '
         "draw. These are <strong>not</strong> official results and they are <strong>not</strong> a forecast. "
@@ -2207,8 +2209,8 @@ def build_hearing_page():
         path,
         shell(
             path,
-            "Swertres Hearing Today — Unofficial Prediction",
-            "Swertres hearing numbers for today, clearly labelled as unofficial. Digit frequency from recent draws and how to read a hearing.",
+            "Swertres Hearing Today: Unofficial Prediction",
+            "Swertres hearing numbers for today, clearly labelled as unofficial: digit frequency from the last 120 draws and how to read a hearing. Entertainment only.",
             body,
             schemas=[breadcrumb_schema(crumbs)],
             crumbs=crumbs,
@@ -2242,11 +2244,10 @@ def build_ez2_hearing():
     crumbs = [("Home", "/"), ("EZ2 result", "/ez2-result/"), ("Hearing today", path)]
     body = (
         '<section class="page-head page-head--warn">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">Unofficial &middot; not a PCSO result</p>\n'
         "    <h1>EZ2 Hearing Today</h1>\n"
         '    <p class="lede">Two-number combinations passed around before the EZ2 draw. These are '
-        "<strong>not</strong> official results and they are <strong>not</strong> a forecast &mdash; "
-        "below is a frequency count of recent draws plus two sample pairs built from it.</p>\n"
+        "<strong>not</strong> official results and they are <strong>not</strong> a forecast. "
+        "Below is a frequency count of recent draws plus two sample pairs built from it.</p>\n"
         "  </div>\n</section>\n"
         '<section class="section">\n  <div class="wrap">\n'
         '    <div class="warn-box"><strong>Read this first.</strong> Every EZ2 draw is independent. A '
@@ -2287,8 +2288,8 @@ def build_ez2_hearing():
         path,
         shell(
             path,
-            "EZ2 Hearing Today — Unofficial 2D Combinations",
-            "EZ2 hearing numbers for today, clearly labelled as unofficial: number frequency from the last 120 draws and how to read a 2D hearing.",
+            "EZ2 Hearing Today: Unofficial 2D Combinations",
+            "EZ2 hearing numbers for today, clearly labelled as unofficial: number frequency from the last 120 draws and how to read a 2D hearing. Entertainment only.",
             body,
             schemas=[breadcrumb_schema(crumbs), faq_schema(C.EZ2_HEARING_FAQ)],
             crumbs=crumbs,
@@ -2318,7 +2319,6 @@ def build_claim_page():
     crumbs = [("Home", "/"), ("How to claim a prize", path)]
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">Claiming &middot; PCSO rules</p>\n'
         "    <h1>How to Claim a PCSO Prize</h1>\n"
         '    <p class="lede">' + esc(C.CLAIM_INTRO) + "</p>\n"
         "  </div>\n</section>\n"
@@ -2356,8 +2356,8 @@ def build_claim_page():
         path,
         shell(
             path,
-            "How to Claim a PCSO Prize — Steps and Rules",
-            "How to claim a PCSO prize: deadline, where to claim, what to bring, signing the ticket and the 20% final tax on larger winnings.",
+            "How to Claim a PCSO Prize: Steps and Rules",
+            "How to claim a PCSO prize: deadline, where to claim, what to bring, signing the ticket and the 20% final tax on larger winnings. Step by step.",
             body,
             schemas=[
                 breadcrumb_schema(crumbs),
@@ -2385,7 +2385,7 @@ def build_claim_page():
 # About / static files
 # ---------------------------------------------------------------------------
 
-LLMS_TXT = """# Luminavale — PCSO Lotto Results
+LLMS_TXT = """# Luminavale: PCSO Lotto Results
 
 > Luminavale publishes Philippine Charity Sweepstakes Office (PCSO) lotto
 > results in Philippine Time (UTC+8). Independent results board: no betting,
@@ -2402,20 +2402,20 @@ LLMS_TXT = """# Luminavale — PCSO Lotto Results
 
 ## Main sections
 
-- [Home — latest results](https://luminavale.com/): today's results for all 9 games
+- [Home: latest results](https://luminavale.com/): today's results for all 9 games
 - [Results by date](https://luminavale.com/result/2026/11/28/): /result/YYYY/MM/DD/
-  — every game drawn on that date, with prizes and winners
+  : every game drawn on that date, with prizes and winners
 - [Results by month](https://luminavale.com/result/2026/11/): /result/YYYY/MM/
 - [Game month pages](https://luminavale.com/6-58-lotto-result/2026/11/):
   /{game}-lotto-result/YYYY/MM/ for 6-58, 6-55, 6-49, 6-45, 6-42, 6d and 4d;
   /swertres-result/YYYY/MM/ and /ez2-result/YYYY/MM/ for 3D and 2D
 - [Jackpot winners](https://luminavale.com/1-winner-2024-01-09-6-42/):
-  /{n}-winner-{date}-{game}/ — single-winner jackpot stories
+  /{n}-winner-{date}-{game}/: single-winner jackpot stories
 - [About](https://luminavale.com/about/): who runs the site, sources, corrections policy
 
 ## Update frequency
 
-- Results refresh every 30 minutes 14:05–23:35 PHT plus a 00:10 PHT sweep,
+- Results refresh every 30 minutes 14:05-23:35 PHT plus a 00:10 PHT sweep,
   covering the 2:00 PM, 5:00 PM and 9:00 PM draws. A draw appears once the
   PCSO release is published; a late draw lands on the next refresh.
 
@@ -2434,7 +2434,6 @@ def build_about():
     crumbs = [("Home", "/"), ("About", path)]
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">About</p>\n'
         "    <h1>About Luminavale</h1>\n"
         '    <p class="lede">An independent PCSO lotto results page: no betting links, no operator '
         "recommendations, no invented numbers.</p>\n"
@@ -2461,8 +2460,8 @@ def build_about():
         path,
         shell(
             path,
-            "About Luminavale — Independent PCSO Results",
-            "Who runs Luminavale, where the PCSO results come from, and how corrections are handled. No betting links, no operator recommendations.",
+            "About Luminavale: Independent PCSO Results",
+            "Who runs Luminavale, where the PCSO results come from, and how corrections are handled. No betting links, no operator recommendations. Updated daily.",
             body,
             schemas=[breadcrumb_schema(crumbs)],
             crumbs=crumbs,
@@ -2476,7 +2475,7 @@ def build_static_files():
     # Root-level static files (IndexNow key, etc.): dist/ is wiped on every
     # build (main() rmtree), so anything that must survive a rebuild lives in
     # static/ and is copied back here. Never place the key file in dist/ by
-    # hand — the next workflow deploy would wipe it again (this is how the
+    # hand, the next workflow deploy would wipe it again (this is how the
     # key file went 200 -> 404 after the 2026-11-28 batch-4 deploy).
     static_dir = ROOT / "static"
     if static_dir.is_dir():
@@ -2517,7 +2516,6 @@ def build_static_files():
 def build_404():
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">404</p>\n'
         "    <h1>That page has moved</h1>\n"
         '    <p class="lede">This site was rebuilt as a PCSO lotto results board, so older pages no longer '
         "exist. The results are all still here.</p>\n"
@@ -2526,7 +2524,7 @@ def build_404():
         "  </div>\n</section>"
     )
     (OUT / "404.html").write_text(
-        shell("/404.html", "Page Not Found — Luminavale", "This page does not exist. Browse the latest PCSO lotto results instead.", body),
+        shell("/404.html", "Page Not Found: Luminavale", "This page does not exist. The latest PCSO lotto results are on the homepage, and the daily archive holds every draw date since January 2024.", body),
         encoding="utf-8",
     )
 
@@ -2544,7 +2542,7 @@ def build_sitemap():
 
 
 # ---------------------------------------------------------------------------
-# Batch 3 — long-tail landing pages
+# Batch 3: long-tail landing pages
 # ---------------------------------------------------------------------------
 
 DRAW_INDEX = {(r["game"], r["time"], r["date"]): r for r in ROWS}
@@ -2564,7 +2562,7 @@ def pending_panel(g, slot, last):
         '<p class="panel-date">{label} draw &middot; not released yet</p></div>'
         '<span class="slot slot--pending">Pending</span></header>'
         '<p class="pending-note">PCSO has not released the {label} {game} result yet. '
-        'Last released {label} draw: <strong>{date}</strong> &mdash; {numbers}</p>'
+        'Last released {label} draw: <strong>{date}</strong>, {numbers}</p>'
         "</article>"
     ).format(
         game=esc(g["name"]),
@@ -2623,7 +2621,7 @@ def build_slot_aggregate(slug):
                     esc(g["short"]),
                     balls(row["numbers"], gold=(g["kind"] == "lotto"), small=True),
                     peso(row["jackpot"], short=True) if row["jackpot"] is not None else "Fixed prize",
-                    "{:,}".format(row["winners"]) if row["winners"] is not None else "&mdash;",
+                    "{:,}".format(row["winners"]) if row["winners"] is not None else "n/a",
                 )
             )
     history_table = table(
@@ -2648,7 +2646,7 @@ def build_slot_aggregate(slug):
     )
 
     tonight_games = "".join(
-        '<a class="chip" href="/{}-result/">{} &mdash; {}</a>'.format(g["base"], esc(g["short"]), esc(draw_days_text(g)))
+        '<a class="chip" href="/{}-result/">{}, {}</a>'.format(g["base"], esc(g["short"]), esc(draw_days_text(g)))
         for g in games
     )
 
@@ -2666,7 +2664,6 @@ def build_slot_aggregate(slug):
     crumbs = [("Home", "/"), ("{} results".format(slot["label"]), path)]
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">PCSO &middot; {} draw &middot; {} PHT</p>\n'
         "    <h1>{}</h1>\n"
         '    <p class="lede">{}</p>\n'
         '    <div class="meta-strip">'
@@ -2705,7 +2702,6 @@ def build_slot_aggregate(slug):
         '    <div class="faq">{}</div>\n'
         "  </div>\n</section>"
     ).format(
-        slot["label"], slot["full"],
         esc(copy["h1"]),
         esc(copy["lede"]),
         long_date(TODAY),
@@ -2714,7 +2710,7 @@ def build_slot_aggregate(slug):
         slot["label"],
         "Numbers appear here as PCSO releases them. Cards without a released result stay pending and show the last released draw for that slot only.",
         "".join(cards),
-        share_bar(C.BASE_URL + path, "{} lotto results — {}".format(slot["label"], short_date(TODAY))),
+        share_bar(C.BASE_URL + path, "{} lotto results: {}".format(slot["label"], short_date(TODAY))),
         slot["full"],
         schedule_table,
         tonight_games,
@@ -2816,7 +2812,6 @@ def build_by_date_hub():
     crumbs = [("Home", "/"), ("Results by date", path)]
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">Date archive &middot; {} &rarr; {}</p>\n'
         "    <h1>{}</h1>\n"
         '    <p class="lede">{}</p>\n'
         '    <div class="meta-strip">'
@@ -2848,7 +2843,7 @@ def build_by_date_hub():
         '<a class="chip chip--ghost" href="/pcso-lotto-results-today/">Today</a>'
         '<a class="chip chip--ghost" href="/9pm-lotto-result-today/">9PM results</a></div></div>\n'
         '      <div class="side-box"><h3>Latest released draw</h3>'
-        "<p><strong>{}</strong> &mdash; {} results on file that day.</p>"
+        "<p><strong>{}</strong>: {} results on file that day.</p>"
         '<a class="btn" href="{}">Open {}</a></div>\n'
         "    </aside>\n"
         "  </div>\n</section>\n"
@@ -2857,7 +2852,6 @@ def build_by_date_hub():
         '    <div class="faq">{}</div>\n'
         "  </div>\n</section>"
     ).format(
-        short_date(ALL_DATES[0]), short_date(ALL_DATES[-1]),
         esc(copy["h1"]),
         esc(copy["lede"]),
         len(ALL_DATES), month_total, len(ROWS),
@@ -2936,7 +2930,7 @@ def build_game_history(key):
             cells = []
             for slot in C.SLOTS:
                 row = DRAW_INDEX.get((key, slot["time"], day))
-                cells.append(balls(row["numbers"], small=True) if row else "&mdash;")
+                cells.append(balls(row["numbers"], small=True) if row else "n/a")
             day_rows.append(
                 (
                     '<a href="{}">{}</a>'.format(date_href(day), short_date(day)),
@@ -2977,7 +2971,7 @@ def build_game_history(key):
                     '<a href="{}">{}</a>'.format(date_href(r["date"]), short_date(r["date"])),
                     balls(r["numbers"], gold=True, small=True),
                     peso(r["jackpot"]) if r["jackpot"] is not None else "Not announced",
-                    "{:,}".format(r["winners"]) if r["winners"] is not None else "&mdash;",
+                    "{:,}".format(r["winners"]) if r["winners"] is not None else "n/a",
                 )
             )
         history_table = table(
@@ -3027,7 +3021,7 @@ def build_game_history(key):
                 cells = []
                 for slot in C.SLOTS:
                     row = DRAW_INDEX.get((key, slot["time"], day))
-                    cells.append(balls(row["numbers"], small=True) if row else "&mdash;")
+                    cells.append(balls(row["numbers"], small=True) if row else "n/a")
                 mrows.append(
                     (
                         '<a href="{}">{}</a>'.format(date_href(day), short_date(day)),
@@ -3048,7 +3042,7 @@ def build_game_history(key):
                         '<a href="{}">{}</a>'.format(date_href(day), short_date(day)),
                         balls(row["numbers"], gold=True, small=True),
                         peso(row["jackpot"]) if row["jackpot"] is not None else "Not announced",
-                        "{:,}".format(row["winners"]) if row["winners"] is not None else "&mdash;",
+                        "{:,}".format(row["winners"]) if row["winners"] is not None else "n/a",
                     )
                 )
             mtable = table(["Draw date", "Winning numbers", "Jackpot", "Winners"], mrows)
@@ -3068,7 +3062,6 @@ def build_game_history(key):
     crumbs = [("Home", "/"), (g["short"] + " result", "/{}-result/".format(g["base"])), ("History", path)]
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">{} &middot; full archive</p>\n'
         "    <h1>{}</h1>\n"
         '    <p class="lede">{}</p>\n'
         '    <div class="meta-strip">'
@@ -3097,7 +3090,7 @@ def build_game_history(key):
         '<li><span>Draw time</span><span>{}</span></li>'
         '<li><span>Prize</span><span>{}</span></li></ul></div>\n'
         '      <div class="side-box"><h3>Latest result</h3>'
-        "<p><strong>{}</strong> &mdash; {}</p>"
+        "<p><strong>{}</strong>: {}</p>"
         '<a class="btn" href="/{}-result/">{} result today</a></div>\n'
         "    </aside>\n"
         "  </div>\n</section>\n"
@@ -3116,7 +3109,6 @@ def build_game_history(key):
         '    <div class="faq">{}</div>\n'
         "  </div>\n</section>"
     ).format(
-        esc(g["name"]),
         esc(copy["h1"]),
         esc(copy["lede"]),
         len(rows), len(days),
@@ -3207,7 +3199,6 @@ def build_hearing_hub():
     crumbs = [("Home", "/"), ("Hearing", path)]
     body = (
         '<section class="page-head page-head--warn">\n  <div class="wrap">\n'
-        '    <p class="eyebrow">Unofficial &middot; not a PCSO result</p>\n'
         "    <h1>{}</h1>\n"
         '    <p class="lede">{}</p>\n'
         "  </div>\n</section>\n"
