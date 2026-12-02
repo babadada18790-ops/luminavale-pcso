@@ -30,7 +30,10 @@ OUT = ROOT / "dist"
 PHT = dt.timezone(dt.timedelta(hours=8))
 NOW = dt.datetime.now(PHT)
 TODAY = NOW.date()
-ASSET_VER = hashlib.md5((ROOT / "assets" / "styles.css").read_bytes()).hexdigest()[:8]
+# One version hash per asset file: styles.css edits used to leave app.js cached
+# (and vice versa) because both URLs shared a single styles.css hash.
+ASSET_CSS_VER = hashlib.md5((ROOT / "assets" / "styles.css").read_bytes()).hexdigest()[:8]
+ASSET_JS_VER = hashlib.md5((ROOT / "assets" / "app.js").read_bytes()).hexdigest()[:8]
 
 # ---------------------------------------------------------------------------
 # Data loading
@@ -319,6 +322,9 @@ def footer():
         '        <li><a href="/how-to-claim-prize/">How to claim a prize</a></li>\n'
         '        <li><a href="/result/">Daily archive</a></li>\n'
         '        <li><a href="/about/">About</a></li>\n'
+        '        <li><a href="/methodology/">Methodology</a></li>\n'
+        '        <li><a href="/data-sources/">Data sources</a></li>\n'
+        '        <li><a href="/author/katrina-reyes/">Author</a></li>\n'
         "      </ul>\n"
         "    </nav>\n"
         "  </div>\n"
@@ -538,7 +544,7 @@ def shell(path, title, desc, body, schemas=None, crumbs=None, og_type="website",
         '<link rel="preconnect" href="https://fonts.googleapis.com">\n'
         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600&display=swap">\n'
-        '<link rel="stylesheet" href="/assets/styles.css?v=' + ASSET_VER + '">\n'
+        '<link rel="stylesheet" href="/assets/styles.css?v=' + ASSET_CSS_VER + '">\n'
         + jsonld
         + "\n</head>\n<body>\n"
         '<a class="skip" href="#main">Skip to results</a>\n'
@@ -546,7 +552,7 @@ def shell(path, title, desc, body, schemas=None, crumbs=None, og_type="website",
     tail = (
         "\n</main>\n"
         + footer()
-        + '\n<script src="/assets/app.js?v=' + ASSET_VER + '" defer></script>\n'
+        + '\n<script src="/assets/app.js?v=' + ASSET_JS_VER + '" defer></script>\n'
         "</body>\n</html>\n"
     )
     return (
@@ -839,6 +845,43 @@ def build_home():
         caption="PCSO draw schedule, Philippine time (UTC+8)",
     )
 
+    # Prizes at a glance (foundation pass 2026-12-02): the homepage carried
+    # only the results and schedule tables. One summary row per game, built
+    # only from data this site already publishes: the PCSO prize matrix in
+    # C.PRIZE_TIERS (lotto games), the fixed per-P10 rates in the game copy
+    # (Swertres P4,500, EZ2 P4,000), and the pari-mutuel rule for 6D/4D.
+    # The full tier table for each game stays on its own prize page.
+    prize_rows = []
+    for g in C.GAMES:
+        rows = BY_GAME.get(g["key"], [])
+        if not rows:
+            continue
+        if g["key"] in C.PRIZE_TIERS:
+            top = "Jackpot (pari-mutuel), from {}".format(peso(g["minjackpot"]))
+            how = "Shared equally between all jackpot tickets"
+        elif g["key"] == "swertres":
+            top = "P4,500 per P10 play (Straight)"
+            how = "Fixed prize per P10 play"
+        elif g["key"] == "ez2":
+            top = "P4,000 per P10 play (Straight)"
+            how = "Fixed prize per P10 play"
+        else:  # 6D / 4D: pari-mutuel, the amount varies per draw
+            top = "Varies per draw (pari-mutuel)"
+            how = "Shared between the exact-order winners"
+        prize_rows.append(
+            (
+                '<a href="/{}-result/">{}</a>'.format(g["base"], esc(g["name"])),
+                top,
+                how,
+                '<a href="/{}-prize/">Full prize tiers</a>'.format(g["base"]),
+            )
+        )
+    prize_table = table(
+        ["Game", "Top prize", "How it is paid", "Details"],
+        prize_rows,
+        caption="Top prize for each of the nine PCSO games",
+    )
+
     month_start = TODAY.replace(day=1)
     month_days = [d for d in ALL_DATES if d.year == TODAY.year and d.month == TODAY.month]
     month_days.sort(reverse=True)
@@ -950,6 +993,14 @@ def build_home():
         "9:00 PM, on the days listed.</p>\n"
         "    </div>\n"
         + schedule_table
+        + '\n    <div class="section-head section-head--spaced">\n'
+        "      <h2>Prizes at a glance</h2>\n"
+        "      <p>What each game pays at the top, and how the prize is shared. "
+        "Match 5 and Match 4 pay from shared pools and Match 3 pays a fixed amount "
+        "per ticket; PCSO reviews the matrix from time to time and the ticket is "
+        "the authority.</p>\n"
+        "    </div>\n"
+        + prize_table
         + "\n  </div>\n"
         "</section>\n\n"
         '<section class="section section--tint">\n'
@@ -2598,6 +2649,12 @@ LLMS_TXT = """# Luminavale: PCSO Lotto Results
 def build_about():
     path = "/about/"
     paras = "".join("<p>{}</p>".format(esc(p)) for p in C.ABOUT_PARAS)
+    paras += (
+        '<p class="muted">How results are collected and checked: '
+        '<a href="/methodology/">methodology</a> &middot; '
+        '<a href="/data-sources/">data sources</a> &middot; '
+        'Edited by <a href="/author/katrina-reyes/">Katrina Reyes</a>.</p>'
+    )
     crumbs = [("Home", "/"), ("About", path)]
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
@@ -2631,6 +2688,210 @@ def build_about():
             "Who runs Luminavale, where the PCSO results come from, and how corrections are handled. No betting links, no operator recommendations. Updated daily.",
             body,
             schemas=[breadcrumb_schema(crumbs)],
+            crumbs=crumbs,
+        ),
+        LATEST_DATE.isoformat(),
+        "0.3",
+    )
+
+
+def build_methodology():
+    path = "/methodology/"
+    crumbs = [("Home", "/"), ("Methodology", path)]
+    sections = [
+        ("Where the numbers come from",
+         ["Every winning combination on this site comes from the official PCSO result pages "
+          "(pcso.gov.ph). The daily pipeline reads the machine-readable mirror of those "
+          "releases, the lottotayo/pcso-lotto-results dataset on Hugging Face, and every draw "
+          "row in that dataset carries a source link back to the PCSO result page it came from.",
+          "No number on this site is typed in by hand from memory, estimated, or carried over "
+          "from another draw. If a draw has not been released, the page says it is pending."]),
+        ("How a draw gets onto this site",
+         ["The pipeline checks the dataset every 30 minutes during draw hours, plus a sweep "
+          "after midnight Philippine time. Each batch is validated before anything is merged: "
+          "the batch must hold at least 9,000 rows, every date must be valid, every combination "
+          "must have exactly the number of picks that game uses, and the newest date must not be "
+          "older than the newest date already published.",
+          "New draws are added; a later fetch that actually carries a prize or winner count fills "
+          "a gap in an earlier row. A good row is never replaced by an empty one. After the merge "
+          "the whole site is rebuilt and the self-checks run: no missing pages, no dead internal "
+          "links, no characters outside the site's language, every page with a canonical address. "
+          "Only then is the build deployed."]),
+        ("What is never published",
+         ["Hearing numbers are not results: the two hearing pages are labelled unofficial at the "
+          "top, in the body and in their tables. This site makes no predictions and publishes no "
+          "forecast numbers. A combination appears here only after PCSO has released it."]),
+        ("Prize figures",
+         ["Prize tiers follow the PCSO prize matrix in force since February 2026, checked against "
+          "real post-February payouts. Match 5 and Match 4 pay from fixed pools shared equally "
+          "among the winners at that level; Match 3 pays a fixed amount per ticket; the jackpot "
+          "is pari-mutuel and shared equally among all jackpot tickets. PCSO reviews the matrix "
+          "from time to time, so the ticket is the authority when figures differ."]),
+        ("Corrections",
+         ["If a number on this site disagrees with the official PCSO release, the PCSO release is "
+          "correct and the page is fixed. Every result links back to the draw date it came from, "
+          "so a correction can be traced to the draw it belongs to."]),
+        ("Who maintains this",
+         ["The results archive is maintained by Katrina Reyes, the site's editor. Her role is on "
+          "the author page."]),
+    ]
+    prose_html = "".join(
+        '<div class="prose-block"><h2>{}</h2>{}</div>'.format(
+            esc(heading), "".join("<p>{}</p>".format(p) for p in paras)
+        )
+        for heading, paras in sections
+    )
+    body = (
+        '<section class="page-head">\n  <div class="wrap">\n'
+        "    <h1>Methodology: How Luminavale Publishes PCSO Results</h1>\n"
+        '    <p class="lede">Where the numbers come from, how each draw is checked before it '
+        "is published, and what this site never publishes.</p>\n"
+        "  </div>\n</section>\n"
+        '<section class="section">\n  <div class="wrap">\n'
+        + prose_html
+        + '    <p class="muted">Author: <a href="/author/katrina-reyes/">Katrina Reyes</a> &middot; '
+        'Sources: <a href="/data-sources/">data sources</a> &middot; '
+        '<a href="/about/">About Luminavale</a></p>\n'
+        "  </div>\n</section>"
+    )
+    write_page(
+        path,
+        shell(
+            path,
+            "Methodology: How Luminavale Publishes PCSO Results",
+            "How Luminavale collects PCSO results, validates every draw, and publishes in Philippine time. No estimated numbers, no betting links.",
+            body,
+            schemas=[breadcrumb_schema(crumbs)],
+            crumbs=crumbs,
+        ),
+        LATEST_DATE.isoformat(),
+        "0.3",
+    )
+
+
+def build_data_sources():
+    path = "/data-sources/"
+    crumbs = [("Home", "/"), ("Data sources", path)]
+    figure_rows = [
+        ("Winning numbers", "The draw row for that date and game, from the PCSO release"),
+        ("Announced jackpot / prize", "The draw row for that date and game, from the PCSO release"),
+        ("Winner count", "The draw row for that date and game, from the PCSO release"),
+        ("Prize tiers", "The PCSO prize matrix in force since February 2026"),
+        ("Draw days and times", "The PCSO draw calendar for each game"),
+        ("Hearing numbers", "Unofficial hearing releases, labelled unofficial on the page"),
+    ]
+    figure_table = table(
+        ["Figure on this site", "Where it comes from"],
+        figure_rows,
+        caption="Source of every figure published on Luminavale",
+    )
+    sections = [
+        ("Primary source: the PCSO official result pages",
+         ["The Philippine Charity Sweepstakes Office publishes every draw on its official result "
+          "pages (pcso.gov.ph, SearchLottoResult.aspx). Those pages are the authority for every "
+          "number, prize and winner count on this site. When this site and PCSO disagree, PCSO "
+          "is right."]),
+        ("Machine-readable mirror: the lottotayo dataset",
+         ["The daily pipeline reads draws.csv from the lottotayo/pcso-lotto-results dataset on "
+          "Hugging Face, a machine-readable mirror of the PCSO releases. Each row carries the "
+          "game, the draw date and time, the winning combination, the announced jackpot, the "
+          "winner count, and a source link back to the PCSO result page. The pipeline validates "
+          "every batch before merging it; a batch that fails validation is discarded and the "
+          "previous data stays live."]),
+        ("What this site does not use",
+         ["No betting-site feed, no user submissions, no scraped social-media posts and no "
+          "predictions. Nothing is published from a source that cannot be traced back to a PCSO "
+          "release."]),
+    ]
+    prose_html = "".join(
+        '<div class="prose-block"><h2>{}</h2>{}</div>'.format(
+            esc(heading), "".join("<p>{}</p>".format(p) for p in paras)
+        )
+        for heading, paras in sections
+    )
+    body = (
+        '<section class="page-head">\n  <div class="wrap">\n'
+        "    <h1>PCSO Results Data Sources</h1>\n"
+        '    <p class="lede">Where every number on Luminavale comes from, and what each source '
+        "provides.</p>\n"
+        "  </div>\n</section>\n"
+        '<section class="section">\n  <div class="wrap">\n'
+        + prose_html
+        + '    <h2 class="sub-head">What each figure comes from</h2>\n'
+        + figure_table
+        + '    <p class="muted">How the data is checked: <a href="/methodology/">methodology</a> &middot; '
+        '<a href="/about/">About Luminavale</a></p>\n'
+        "  </div>\n</section>"
+    )
+    write_page(
+        path,
+        shell(
+            path,
+            "PCSO Results Data Sources - Luminavale",
+            "Where Luminavale's PCSO numbers come from: the official PCSO result pages and the machine-readable draw dataset behind the daily update.",
+            body,
+            schemas=[breadcrumb_schema(crumbs)],
+            crumbs=crumbs,
+        ),
+        LATEST_DATE.isoformat(),
+        "0.3",
+    )
+
+
+def build_author():
+    path = "/author/katrina-reyes/"
+    crumbs = [("Home", "/"), ("Katrina Reyes", path)]
+    body = (
+        '<section class="page-head">\n  <div class="wrap">\n'
+        "    <h1>Katrina Reyes</h1>\n"
+        '    <p class="lede">Editor of Luminavale, the independent PCSO lotto results page.</p>\n'
+        "  </div>\n</section>\n"
+        '<section class="section">\n  <div class="wrap two-col">\n'
+        '    <div class="prose">\n'
+        "      <p>Katrina Reyes maintains Luminavale's PCSO results archive. She checks each "
+        "day's draws against the official PCSO release before they are published, and she "
+        "writes the game guides, prize pages and frequently asked questions that sit alongside "
+        "the results.</p>\n"
+        "      <p>Her work on this site is the archive itself: keeping nine games of draws, "
+        "schedules and prize tiers accurate in Philippine time, and keeping hearing numbers "
+        "clearly marked as unofficial so they are never mistaken for results.</p>\n"
+        "      <p>Corrections go through the same check as new results: the PCSO release is the "
+        "authority, and a page is fixed when it disagrees with it. How that check runs is "
+        'described on the <a href="/methodology/">methodology</a> page, and the sources behind '
+        'every figure are listed on the <a href="/data-sources/">data sources</a> page.</p>\n'
+        "    </div>\n"
+        '    <aside class="side">\n'
+        '      <div class="side-box"><h3>Role</h3><ul class="fact-list">'
+        "<li><span>Role</span><span>Editor</span></li>"
+        "<li><span>Site</span><span>Luminavale</span></li>"
+        "<li><span>Coverage</span><span>9 PCSO games</span></li>"
+        "<li><span>Language</span><span>English</span></li>"
+        "      </ul></div>\n"
+        '      <div class="side-box"><h3>Pages</h3>\n'
+        '        <p><a href="/about/">About Luminavale</a><br>'
+        '        <a href="/methodology/">Methodology</a><br>'
+        '        <a href="/data-sources/">Data sources</a></p>\n'
+        "      </div>\n"
+        "    </aside>\n"
+        "  </div>\n</section>"
+    )
+    write_page(
+        path,
+        shell(
+            path,
+            "Katrina Reyes, Editor at Luminavale",
+            "Katrina Reyes edits Luminavale's PCSO lotto results archive: checking each day's draws against the official PCSO release before publication.",
+            body,
+            schemas=[
+                breadcrumb_schema(crumbs),
+                {
+                    "@context": "https://schema.org",
+                    "@type": "Person",
+                    "name": "Katrina Reyes",
+                    "jobTitle": "Editor",
+                    "url": C.BASE_URL + path,
+                },
+            ],
             crumbs=crumbs,
         ),
         LATEST_DATE.isoformat(),
@@ -3473,6 +3734,9 @@ def main():
     build_ez2_hearing()
     build_claim_page()
     build_about()
+    build_methodology()
+    build_data_sources()
+    build_author()
     build_static_files()
     build_404()
     build_sitemap()
