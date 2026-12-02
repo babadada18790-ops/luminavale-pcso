@@ -26,6 +26,8 @@ from __future__ import annotations
 
 from collections import Counter
 
+import insights
+
 MONTHS = (
     "January",
     "February",
@@ -439,6 +441,202 @@ def build_game_month(ctx, g, year: int, month: int, months) -> bool:
         if p
     )
 
+    # ---- this month in context (C1, 2026-12-03) --------------------------
+    # Computed judgments from draws.csv: where the month's biggest jackpot
+    # sits in the game's archive, how the jackpot rolled over, the longest
+    # break between draws, and the most frequent number against its usual
+    # rate. Sentence wording branches on the computed values, so pages whose
+    # numbers look alike still read differently.
+    mc = insights.month_context(g, rows, ctx["BY_GAME"].get(g["key"], []))
+    if mc["varies"]:
+        ctx_rows = [
+            ("Largest jackpot, this month", peso(mc["month_max"])),
+            ("Largest jackpot, all time", peso(mc["archive_max"])),
+            ("Median jackpot, all time", peso(mc["archive_median"])),
+            (
+                "Longest stretch with no jackpot winner, this month",
+                "{} draws".format(mc["month_longest_run"]),
+            ),
+            (
+                "Longest stretch with no jackpot winner, all time",
+                "{} draws".format(mc["archive_longest_run"]),
+            ),
+        ]
+        if mc["standing"] == "archive_high":
+            s1 = (
+                "This month set the archive high for {}: no earlier {} draw announced a larger jackpot.".format(
+                    esc(g["short"]), esc(g["short"])
+                )
+            )
+        elif mc["standing"] == "near_top":
+            more = mc["archive_rank"] - 1
+            s1 = "Only {} in the whole archive announced a larger jackpot than this month's biggest, {}.".format(
+                "one draw" if more == 1 else "{} draws".format(insights.word_num(more)), peso(mc["month_max"])
+            )
+        elif mc["standing"] == "above_median":
+            ratio = mc["month_max"] / mc["archive_median"] if mc["archive_median"] else 0
+            if ratio >= 2:
+                s1 = "This month's biggest jackpot, {}, sat at more than twice the archive median of {}.".format(
+                    peso(mc["month_max"]), peso(mc["archive_median"])
+                )
+            elif ratio >= 1.5:
+                s1 = "This month's biggest jackpot, {}, sat at about one and a half times the archive median of {}.".format(
+                    peso(mc["month_max"]), peso(mc["archive_median"])
+                )
+            else:
+                s1 = "This month's biggest jackpot, {}, sat above the archive median of {}.".format(
+                    peso(mc["month_max"]), peso(mc["archive_median"])
+                )
+        else:
+            ratio = mc["month_max"] / mc["archive_median"] if mc["archive_median"] else 0
+            if ratio >= 0.75:
+                s1 = "This month's biggest jackpot, {}, sat just below the archive median of {}.".format(
+                    peso(mc["month_max"]), peso(mc["archive_median"])
+                )
+            elif ratio >= 0.5:
+                s1 = "This month's biggest jackpot, {}, sat below the archive median of {}.".format(
+                    peso(mc["month_max"]), peso(mc["archive_median"])
+                )
+            else:
+                s1 = "This month's biggest jackpot, {}, sat well below the archive median of {}, near the low end of the game's range.".format(
+                    peso(mc["month_max"]), peso(mc["archive_median"])
+                )
+        if mc["hits"] == 0:
+            s2 = (
+                "None of the {} draws produced a jackpot winner, so the jackpot rolled over from the first draw "
+                "of the month to the last, closing at {}.".format(insights.word_num(n), peso(mc["closing_jackpot"]))
+            )
+        elif mc["hits"] == 1:
+            if n == 1:
+                s2 = "The month's only draw produced a jackpot winner, on {}.".format(
+                    short_date(mc["first_hit"]["date"])
+                )
+            else:
+                s2 = "One draw produced a jackpot winner, on {}; the other {} rolled over.".format(
+                    mc["first_hit"]["date"].strftime("%A, %b ") + str(mc["first_hit"]["date"].day) + mc["first_hit"]["date"].strftime(", %Y"),
+                    insights.word_num(n - 1) + " draws",
+                )
+        else:
+            s2 = "{} of the {} draws produced a jackpot winner. The longest wait between wins inside the month was {} draws.".format(
+                insights.word_num(mc["hits"]).capitalize(), insights.word_num(n), insights.word_num(mc["longest_wait_between_wins"])
+            )
+        if mc["run_branch"] == "ties_archive":
+            s2 += " The longest stretch without a winner ran {} draws, tying the longest such stretch in the archive.".format(
+                insights.word_num(mc["month_longest_run"])
+            )
+        elif mc["run_branch"] == "long":
+            s2 += " The longest stretch without a winner ran {} draws.".format(
+                insights.word_num(mc["month_longest_run"])
+            )
+    else:
+        ctx_rows = [
+            ("Most winners in one draw, this month", "{:,}".format(mc["month_win_max"])),
+            ("Most winners in one draw, all time", "{:,}".format(mc["archive_win_max"])),
+            ("Fewest winners in one draw, this month", "{:,}".format(mc["month_win_min"])),
+            ("Draws this month", "{:,}".format(n)),
+        ]
+        s1 = "The prize is fixed at {} per P10 play, so this month's story is in winner counts rather than a moving jackpot.".format(
+            peso(mc["fixed_prize"])
+        )
+        s2 = "Winner counts ran from {:,} on {} to {:,} on {}.".format(
+            mc["month_win_min"],
+            short_date(mc["quietest"]["date"]),
+            mc["month_win_max"],
+            short_date(mc["busiest"]["date"]),
+        )
+        if mc["month_win_max"] == mc["archive_win_max"]:
+            s2 += " The {:,} winners on {} ties the most this game has ever paid in one draw.".format(
+                mc["month_win_max"], short_date(mc["busiest"]["date"])
+            )
+    if mc["longest_gap"] > mc["usual_gap"]:
+        usual = mc["usual_gap"]
+        usual_text = (
+            "every day" if usual == 1 else "every {} days".format(int(usual) if float(usual).is_integer() else usual)
+        )
+        s3 = "The longest break between draws was {} days, from {} to {}; the game usually draws {}.".format(
+            insights.word_num(mc["longest_gap"]),
+            mc["gap_from"].strftime("%A"),
+            mc["gap_to"].strftime("%A"),
+            usual_text,
+        )
+    elif mc["longest_gap"]:
+        s3 = "Draws kept their usual rhythm, never more than {} apart.".format(
+            "a day" if mc["longest_gap"] == 1 else "{} days".format(insights.word_num(mc["longest_gap"]))
+        )
+    else:
+        s3 = ""
+    if mc.get("top_number") is not None:
+        pct = round(100.0 * mc["top_archive_share"])
+        if mc["freq_branch"] == "hot":
+            s4 = "{} came up {} times in {} draws, well above its usual rate of about {}% across the archive.".format(
+                esc(mc["top_number"]), insights.word_num(mc["top_count"]), insights.word_num(n), pct
+            )
+        elif mc["freq_branch"] == "cold":
+            s4 = "{} came up {} times in {} draws, below its usual archive rate of about {}%.".format(
+                esc(mc["top_number"]), insights.word_num(mc["top_count"]), insights.word_num(n), pct
+            )
+        else:
+            s4 = "{} came up {} times in {} draws, close to its usual archive rate of about {}%.".format(
+                esc(mc["top_number"]), insights.word_num(mc["top_count"]), insights.word_num(n), pct
+            )
+    else:
+        s4 = ""
+    ctx_table = table(
+        ["Figure", "Value"],
+        ctx_rows,
+        caption="{} in {} against the game's full archive".format(g["short"], label),
+    )
+    if mc["draw_days"] == mc["days_in_month"]:
+        s5 = "Draws fell on every day of the month."
+    elif mc["draw_days"] >= 0.9 * mc["days_in_month"]:
+        s5 = "Draws fell on {} of the {} days in the month.".format(
+            insights.word_num(mc["draw_days"]), insights.word_num(mc["days_in_month"])
+        )
+    else:
+        s5 = "Draws fell on only {} of the {} days in the month.".format(
+            insights.word_num(mc["draw_days"]), insights.word_num(mc["days_in_month"])
+        )
+    if mc["varies"]:
+        if mc["max_position"] == "opening":
+            s6 = "The month's largest jackpot came in the opening draw."
+        elif mc["max_position"] == "closing":
+            s6 = "The month's largest jackpot came in the closing draw."
+        else:
+            s6 = "The month's largest jackpot came mid-month."
+        if mc["direction"] == "rose":
+            ratio = mc["last_jackpot"] / mc["first_jackpot"] if mc["first_jackpot"] else 1
+            if ratio >= 2:
+                s7 = "The jackpot more than doubled across the month, from {} at the first draw to {} at the last.".format(
+                    peso(mc["first_jackpot"]), peso(mc["last_jackpot"])
+                )
+            elif ratio >= 1.5:
+                s7 = "The jackpot climbed by more than half across the month, from {} at the first draw to {} at the last.".format(
+                    peso(mc["first_jackpot"]), peso(mc["last_jackpot"])
+                )
+            else:
+                s7 = "The jackpot climbed across the month, from {} at the first draw to {} at the last.".format(
+                    peso(mc["first_jackpot"]), peso(mc["last_jackpot"])
+                )
+        elif mc["direction"] == "fell":
+            s7 = "The jackpot fell back across the month, from {} at the first draw to {} at the last.".format(
+                peso(mc["first_jackpot"]), peso(mc["last_jackpot"])
+            )
+        else:
+            s7 = "The jackpot ended the month near where it began, at {}.".format(peso(mc["last_jackpot"]))
+    else:
+        s6 = ""
+        s7 = ""
+    ctx_prose = "".join(
+        "<p>{}</p>".format(p) for p in (s1, s2, s3, s4, s5, s6, s7) if p
+    )
+    context_html = (
+        '<section class="section">\n  <div class="wrap">\n'
+        "    <h2>This month in context</h2>\n"
+        "    {}\n"
+        '    <div class="prose">{}</div>\n'
+        "  </div>\n</section>\n\n"
+    ).format(ctx_table, ctx_prose)
+
     # ---- body ------------------------------------------------------------
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
@@ -471,6 +669,7 @@ def build_game_month(ctx, g, year: int, month: int, months) -> bool:
         "    <h2>How the {} numbers fell</h2>\n"
         "    {}\n"
         "  </div>\n</section>\n\n"
+        "{}"
         '<section class="section">\n  <div class="wrap">\n'
         "    <h2>Reading the {} board</h2>\n"
         '    <div class="prose">{}</div>\n'
@@ -503,6 +702,7 @@ def build_game_month(ctx, g, year: int, month: int, months) -> bool:
         table_html,
         esc(g["short"]),
         freq_html,
+        context_html,
         esc(label),
         prose,
         g["base"],

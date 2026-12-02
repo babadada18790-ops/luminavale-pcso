@@ -22,6 +22,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import content as C
+import insights
 import month_pages
 
 ROOT = Path(__file__).resolve().parent
@@ -1502,6 +1503,84 @@ def build_game_prize(g):
         if g["minjackpot"]
         else '<div class="stat"><span class="stat-label">Prize type</span><span class="stat-value">Pari-mutuel</span></div>'
     )
+    # ---- recent jackpots (C1, 2026-12-03) ---------------------------------
+    # Last-12-months range and the six most recent draws, computed from
+    # draws.csv. Wording branches on where the latest jackpot sits in the
+    # window, so the section reads differently per game.
+    pc = insights.prize_context(g, BY_GAME.get(g["key"], []), LATEST_DATE)
+    last_rows = []
+    for r in pc["last_draws"]:
+        last_rows.append(
+            (
+                short_date(r["date"]),
+                peso(r["jackpot"]) if r.get("jackpot") is not None else "n/a",
+                "{:,}".format(r["winners"]) if r.get("winners") is not None else "n/a",
+            )
+        )
+    recent_table = table(
+        ["Draw date", "Announced jackpot" if pc["varies"] else "Prize per P10 play", "Winners"],
+        last_rows,
+        caption="The six most recent {} draws".format(g["short"]),
+    )
+    if pc["varies"]:
+        spread = "a wide range" if pc["win_max"] >= 3 * pc["win_min"] else "a narrow range"
+        s1 = "Across the last 12 months the announced jackpot ran from {} to {}, {}, with a median of {}.".format(
+            peso(pc["win_min"]), peso(pc["win_max"]), spread, peso(pc["win_median"])
+        )
+        if pc["latest_branch"] == "near_top":
+            s2 = "The latest announced jackpot, {} on {}, sits near the top of that range.".format(
+                peso(pc["latest_jackpot"]), short_date(pc["latest"]["date"])
+            )
+        elif pc["latest_branch"] == "near_bottom":
+            s2 = "The latest announced jackpot, {} on {}, sits near the bottom of that range.".format(
+                peso(pc["latest_jackpot"]), short_date(pc["latest"]["date"])
+            )
+        else:
+            s2 = "The latest announced jackpot, {} on {}, sits near the middle of that range.".format(
+                peso(pc["latest_jackpot"]), short_date(pc["latest"]["date"])
+            )
+        s3 = "The largest jackpot in that window came on {}, at {}.".format(
+            short_date(pc["max_draw"]["date"]), peso(pc["max_draw"]["jackpot"])
+        )
+        if pc["win_max"] == pc["archive_max"]:
+            s4 = "That window high is also the largest jackpot in the game's whole archive."
+        else:
+            s4 = "The game's all-time high of {} sits above anything in the last 12 months.".format(
+                peso(pc["archive_max"])
+            )
+        if pc["max_draws_ago"] == 0:
+            s5 = "That draw was the most recent one."
+        elif pc["max_draws_ago"] <= 31:
+            s5 = "That draw was {} draws ago.".format(insights.word_num(pc["max_draws_ago"]))
+        else:
+            s5 = "That draw was {} draws back.".format(pc["max_draws_ago"])
+        recent_head = "Recent jackpots"
+    else:
+        spread = "a wide spread" if pc["win_max"] >= 2 * max(pc["win_min"], 1) else "a narrow spread"
+        s1 = "The prize is fixed, so the last 12 months differ in winner counts, not amounts: from {:,} to {:,} winners in a single draw, {}, with a median of {:,}.".format(
+            pc["win_min"], pc["win_max"], spread, pc["win_median"]
+        )
+        s2 = "The busiest draw in that window paid {:,} winners, on {}; the quietest paid {:,}, on {}.".format(
+            pc["win_max"],
+            short_date(pc["max_draw"]["date"]),
+            pc["win_min"],
+            short_date(pc["min_draw"]["date"]),
+        )
+        s3 = ""
+        s4 = ""
+        s5 = ""
+        recent_head = "Recent winner counts"
+    recent_html = (
+        '<section class="section">\n  <div class="wrap">\n'
+        "    <h2>{}</h2>\n"
+        "    {}\n"
+        '    <div class="prose">{}</div>\n'
+        "  </div>\n</section>\n"
+    ).format(
+        recent_head,
+        recent_table,
+        "".join("<p>{}</p>".format(p) for p in (s1, s2, s3, s4, s5) if p),
+    )
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
         "    <h1>{} Prizes and Payout Rules</h1>\n"
@@ -1523,6 +1602,7 @@ def build_game_prize(g):
         '      <a class="btn" href="/{}-result/">See the latest result</a>\n'
         "    </div></aside>\n"
         "  </div>\n</section>\n"
+        "{}"
         '<section class="section section--tint">\n  <div class="wrap">\n'
         "    <h2>More on {}</h2>\n    {}\n"
         "  </div>\n</section>"
@@ -1533,6 +1613,7 @@ def build_game_prize(g):
         paras,
         tier_block,
         g["base"],
+        recent_html,
         esc(g["name"]),
         game_links(g),
     )
@@ -2059,6 +2140,87 @@ def build_date_page(day):
             next_day.year, next_day.month, next_day.day, short_date(next_day)
         )
     crumbs = [("Home", "/"), ("Archive", "/result/"), (short_date(day), path)]
+    # ---- what stood out on this date (C1, 2026-12-03) --------------------
+    # Computed from draws.csv: this date's draw count against the site's
+    # daily average, any jackpot won that day, and the day's largest
+    # announced jackpot against that game's archive median.
+    dc = insights.date_context(day, rows, ROWS, ALL_DATES)
+    avg = dc["avg_draws"]
+    weekday = day.strftime("%A")
+    if dc["volume_branch"] == "busy":
+        d1 = "{} draws were released on {}, above the site's average of {:.1f} draws a day.".format(
+            insights.word_num(dc["draws"]).capitalize(), weekday, avg
+        )
+    elif dc["volume_branch"] == "quiet":
+        d1 = "{} draws were released on {}, below the site's average of {:.1f} draws a day.".format(
+            insights.word_num(dc["draws"]).capitalize(), weekday, avg
+        )
+    else:
+        d1 = "{} draws were released on {}, close to the site's average of {:.1f} draws a day.".format(
+            insights.word_num(dc["draws"]).capitalize(), weekday, avg
+        )
+    if not dc["wins"]:
+        d2 = "No jackpot was won in any of the {} lotto draws on this date; every jackpot rolled over.".format(
+            insights.word_num(dc["lotto_draws"])
+        )
+    elif len(dc["wins"]) == 1:
+        w = dc["wins"][0]
+        wg = C.GAME_BY_KEY[w["game"]]
+        d2 = "One jackpot was won: {} paid {} to {} winning ticket{}.".format(
+            esc(wg["short"]),
+            peso(w["jackpot"]),
+            insights.word_num(w["winners"]),
+            "" if w["winners"] == 1 else "s",
+        )
+    else:
+        names = ", ".join(
+            esc(C.GAME_BY_KEY[w["game"]]["short"]) for w in dc["wins"][:-1]
+        ) + " and " + esc(C.GAME_BY_KEY[dc["wins"][-1]["game"]]["short"])
+        d2 = "{} jackpots were won, in {}.".format(insights.word_num(len(dc["wins"])).capitalize(), names)
+    if dc["biggest"] is not None:
+        bg = C.GAME_BY_KEY[dc["biggest"]["game"]]
+        bw = dc["biggest"]["winners"] or 0
+        if bw == 0:
+            win_words = "with no winner"
+        elif bw == 1:
+            win_words = "with one winner"
+        else:
+            win_words = "with {} winners".format(insights.word_num(bw))
+        d3 = "The largest announced jackpot of the day was {}, in {}, {}.".format(
+            peso(dc["biggest"]["jackpot"]), esc(bg["short"]), win_words
+        )
+        ratio = dc["biggest_ratio"]
+        if ratio is not None and ratio >= 2:
+            d3 += " That is more than twice the game's archive median of {}.".format(peso(dc["biggest_median"]))
+        elif dc["biggest_above_median"]:
+            d3 += " That is above the game's archive median of {}.".format(peso(dc["biggest_median"]))
+        elif ratio is not None and ratio >= 0.75:
+            d3 += " That is just below the game's archive median of {}.".format(peso(dc["biggest_median"]))
+        else:
+            d3 += " That is well below the game's archive median of {}.".format(peso(dc["biggest_median"]))
+        rank = dc["biggest_month_rank"]
+        total = dc["biggest_month_total"]
+        month_name = day.strftime("%B")
+        if rank == 1:
+            d4 = "That was the largest {} jackpot of {}.".format(esc(bg["short"]), month_name)
+        elif rank is not None and rank <= 3:
+            d4 = "That was one of the three largest {} jackpots of {}.".format(esc(bg["short"]), month_name)
+        elif rank is not None and total and rank > total / 2:
+            d4 = "That was one of the smallest {} jackpots of {}.".format(esc(bg["short"]), month_name)
+        else:
+            d4 = ""
+    else:
+        d3 = ""
+        d4 = ""
+    standout_html = (
+        '<section class="section">\n  <div class="wrap">\n'
+        "    <h2>What stood out on {}</h2>\n"
+        '    <div class="prose">{}</div>\n'
+        "  </div>\n</section>\n"
+    ).format(
+        short_date(day),
+        "".join("<p>{}</p>".format(p) for p in (d1, d2, d3, d4) if p),
+    )
     related = []
     if idx > 0:
         related.append(('prev', ALL_DATES[idx - 1]))
@@ -2104,6 +2266,7 @@ def build_date_page(day):
         '    <div class="actions">{}</div>\n'
         "  </div>\n</section>\n"
         '<section class="section">\n  <div class="wrap">{}{}</div>\n</section>\n'
+        "{}"
         '<section class="section section--tint">\n  <div class="wrap">\n'
         "    <h2>Results around {}</h2>\n"
         '    <div class="chips">{}</div>\n'
@@ -2122,6 +2285,7 @@ def build_date_page(day):
         nav,
         "".join(sections),
         source_note() + share_bar(C.BASE_URL + path, "PCSO lotto results for " + short_date(day)),
+        standout_html,
         short_date(day),
         related_html,
         game_chips,
@@ -2180,10 +2344,37 @@ def build_month_page(year, month):
         if any((r["date"].year, r["date"].month) == (year, month) for r in BY_GAME.get(g["key"], []))
     )
     crumbs = [("Home", "/"), ("Archive", "/result/"), (month_name, path)]
+    # ---- this month at a glance (C1, 2026-12-03) -------------------------
+    mac = insights.month_all_context(year, month, month_rows, ALL_DATES)
+    if mac["wins"] == 0:
+        win_sentence = "No jackpot was won that month."
+    elif mac["wins"] == 1:
+        win_sentence = "A jackpot was won once."
+    else:
+        win_sentence = "Jackpots were won {} times.".format(insights.word_num(mac["wins"]))
+    if mac["biggest"] is not None:
+        biggest_sentence = " The largest announced jackpot was {}, in {}, on {}.".format(
+            peso(mac["biggest"]["jackpot"]),
+            esc(C.GAME_BY_KEY[mac["biggest"]["game"]]["short"]),
+            short_date(mac["biggest"]["date"]),
+        )
+    else:
+        biggest_sentence = ""
+    glance = (
+        "<p>The month held {} draws across {} games. {} {} The busiest day was {}, with {} draws.</p>".format(
+            insights.word_num(mac["draws"]),
+            insights.word_num(mac["games"]),
+            win_sentence,
+            biggest_sentence,
+            short_date(mac["busiest_day"]),
+            insights.word_num(mac["busiest_count"]),
+        )
+    )
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
         "    <h1>PCSO Lotto Results: {}</h1>\n"
         '    <p class="lede">{} draw dates in {}. Each date page lists every game drawn that day.</p>\n'
+        "    {}\n"
         "    {}\n"
         "  </div>\n</section>\n"
         '<section class="section">\n  <div class="wrap">\n'
@@ -2196,7 +2387,7 @@ def build_month_page(year, month):
         '    <p class="section-sub">Jump straight to one game&rsquo;s {} board.</p>\n'
         '    <div class="chips">{}</div>\n'
         "  </div>\n</section>"
-    ).format(month_name, len(days), month_name, updated_line(month_stamp) if month_stamp else "", rows_html, month_name, game_month_chips)
+    ).format(month_name, len(days), month_name, updated_line(month_stamp) if month_stamp else "", glance, rows_html, month_name, game_month_chips)
     write_page(
         path,
         shell(
@@ -2279,6 +2470,114 @@ def build_winner_pages():
                 (g["short"] + " result", "/" + g["base"] + "-result/"),
                 ("{} winner {}".format(n, short_date(r["date"])), path),
             ]
+            # ---- putting this win in context (C1, 2026-12-03) --------------
+            # Where this jackpot sits in the game's archive, how long the
+            # wait since the previous win was, what each ticket took home,
+            # and what the next draw announced after the reset. All figures
+            # come from draws.csv. Sentence wording branches on the computed
+            # values. The previous/next win links also give winner pages
+            # more than the single inlink most of them had.
+            wc = insights.winner_context(g, r, BY_GAME.get(key, []))
+            ctx_rows = [
+                ("Announced jackpot", peso(wc["jackpot"])),
+                (
+                    "Rank in the game's archive",
+                    "No. {} of {:,} draws".format(wc["archive_rank"], wc["archive_count"]),
+                ),
+                (
+                    "Each winning ticket took home",
+                    peso(wc["per_winner"]) if wc["per_winner"] is not None else "n/a",
+                ),
+            ]
+            if wc["gap_branch"] == "first":
+                ctx_rows.append(("Draws since the previous jackpot win", "First win in the archive"))
+            else:
+                ctx_rows.append(
+                    ("Draws since the previous jackpot win", "{:,}".format(wc["draws_since_prev_win"]))
+                )
+            if wc["next_draw"] is not None:
+                ctx_rows.append(
+                    (
+                        "Next draw's announced jackpot",
+                        "{} &middot; {}".format(short_date(wc["next_draw"]["date"]), peso(wc["next_draw"]["jackpot"])),
+                    )
+                )
+            else:
+                ctx_rows.append(("Next draw's announced jackpot", "No later draw in the archive yet"))
+            if wc["standing"] == "archive_high":
+                w1 = "This was the largest jackpot {} has announced in the archive, ahead of every other draw since {}.".format(
+                    esc(g["name"]), wc["first_date"].strftime("%B %Y")
+                )
+            elif wc["standing"] == "top_ten":
+                more = wc["archive_rank"] - 1
+                w1 = "Only {} in the archive announced a larger jackpot.".format(
+                    "one draw" if more == 1 else "{} draws".format(insights.word_num(more))
+                )
+            elif wc["standing"] == "above_median":
+                w1 = "The jackpot sat above the game's archive median of {}.".format(peso(wc["archive_median"]))
+            else:
+                w1 = "The jackpot sat below the game's archive median of {}.".format(peso(wc["archive_median"]))
+            if wc["gap_branch"] == "first":
+                w2 = "No earlier draw in the archive produced a jackpot winner, so this was the game's first recorded jackpot win."
+            elif wc["gap_branch"] == "longest":
+                w2 = "It ended the longest wait between jackpot wins in the archive: {} draws since the previous win, on {}.".format(
+                    wc["draws_since_prev_win"], short_date(wc["prev_win"]["date"])
+                )
+            elif wc["draws_since_prev_win"] == 1:
+                w2 = "It came one draw after the previous jackpot win, on {}.".format(
+                    short_date(wc["prev_win"]["date"])
+                )
+            elif wc["gap_branch"] == "short":
+                w2 = "It followed the previous jackpot win, on {}, by {} draws.".format(
+                    short_date(wc["prev_win"]["date"]), wc["draws_since_prev_win"]
+                )
+            else:
+                w2 = "The wait since the previous jackpot win, on {}, ran {} draws.".format(
+                    short_date(wc["prev_win"]["date"]), wc["draws_since_prev_win"]
+                )
+            if wc["next_draw"] is not None:
+                if wc.get("reset_branch") == "same":
+                    w3 = "The next {} draw, on {}, announced a jackpot of {}, the same as the one just won.".format(
+                        esc(g["short"]),
+                        short_date(wc["next_draw"]["date"]),
+                        peso(wc["next_draw"]["jackpot"]),
+                    )
+                else:
+                    w3 = "The next {} draw, on {}, announced a jackpot of {}, down from {} after the reset.".format(
+                        esc(g["short"]),
+                        short_date(wc["next_draw"]["date"]),
+                        peso(wc["next_draw"]["jackpot"]),
+                        peso(wc["jackpot"]),
+                    )
+            else:
+                w3 = "No later {} draw is in the archive yet, so the reset jackpot after this win is not recorded here.".format(
+                    esc(g["short"])
+                )
+            win_links = ""
+            if wc["prev_win"] is not None:
+                win_links += '<a class="chip" href="/{}-winner-{}-{}/">&larr; Previous jackpot win: {}</a>'.format(
+                    wc["prev_win"]["winners"], wc["prev_win"]["date"].isoformat(), key, short_date(wc["prev_win"]["date"])
+                )
+            if wc["next_win"] is not None:
+                win_links += '<a class="chip" href="/{}-winner-{}-{}/">Next jackpot win: {} &rarr;</a>'.format(
+                    wc["next_win"]["winners"], wc["next_win"]["date"].isoformat(), key, short_date(wc["next_win"]["date"])
+                )
+            ctx_html = (
+                '<section class="section section--tint">\n  <div class="wrap">\n'
+                "    <h2>Putting this win in context</h2>\n"
+                "    {}\n"
+                '    <div class="prose">{}</div>\n'
+                '    <div class="chips">{}</div>\n'
+                "  </div>\n</section>"
+            ).format(
+                table(
+                    ["Figure", "Value"],
+                    ctx_rows,
+                    caption="This {} jackpot win against the game's full archive".format(g["short"]),
+                ),
+                "".join("<p>{}</p>".format(p) for p in (w1, w2, w3)),
+                win_links,
+            )
             body = (
                 '<section class="page-head">\n  <div class="wrap">\n'
                 "    <h1>{} Jackpot Winner{}, {}, {}</h1>\n"
@@ -2300,7 +2599,8 @@ def build_winner_pages():
                 "    </div>\n"
                 '    <div class="actions"><a class="btn" href="/{}-result/">Latest {} result</a>'
                 '<a class="btn btn--ghost" href="/result/{}/{:02d}/{:02d}/">All results for {}</a></div>\n'
-                "  </div>\n</section>"
+                "  </div>\n</section>\n"
+                "{}"
             ).format(
                 n,
                 "" if n == 1 else "s",
@@ -2326,6 +2626,7 @@ def build_winner_pages():
                 r["date"].month,
                 r["date"].day,
                 short_date(r["date"]),
+                ctx_html,
             )
             desc = "{} jackpot winner{} for {} on {}: winning numbers {} and a {} jackpot.".format(
                 n, "" if n == 1 else "s", g["name"], short_date(r["date"]), ", ".join(r["numbers"]), peso_plain(r["jackpot"])
