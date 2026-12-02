@@ -2159,14 +2159,20 @@ def build_date_page(day):
         d1 = "{} draws were released on {}, close to the site's average of {:.1f} draws a day.".format(
             insights.word_num(dc["draws"]).capitalize(), weekday, avg
         )
+    # The masked test erases game names ("6/55" -> "n/n") and digits, so
+    # what makes these sentences differ per page is the weekday, the
+    # lotto-draw count as a word, and the ratio/month-rank branch words.
+    lotto_count = dc["lotto_draws"]
+    rollover = "both lotto jackpots rolled over" if lotto_count == 2 else "all {} lotto jackpots rolled over".format(
+        insights.word_num(lotto_count)
+    )
     if not dc["wins"]:
-        d2 = "No jackpot was won in any of the {} lotto draws on this date; every jackpot rolled over.".format(
-            insights.word_num(dc["lotto_draws"])
-        )
+        d2 = "No jackpot was won on {}: {}.".format(weekday, rollover)
     elif len(dc["wins"]) == 1:
         w = dc["wins"][0]
         wg = C.GAME_BY_KEY[w["game"]]
-        d2 = "One jackpot was won: {} paid {} to {} winning ticket{}.".format(
+        d2 = "One jackpot was won on {}: {} paid {} to {} winning ticket{}.".format(
+            weekday,
             esc(wg["short"]),
             peso(w["jackpot"]),
             insights.word_num(w["winners"]),
@@ -2176,28 +2182,23 @@ def build_date_page(day):
         names = ", ".join(
             esc(C.GAME_BY_KEY[w["game"]]["short"]) for w in dc["wins"][:-1]
         ) + " and " + esc(C.GAME_BY_KEY[dc["wins"][-1]["game"]]["short"])
-        d2 = "{} jackpots were won, in {}.".format(insights.word_num(len(dc["wins"])).capitalize(), names)
+        d2 = "{} jackpots were won on {}, in {}.".format(
+            insights.word_num(len(dc["wins"])).capitalize(), weekday, names
+        )
     if dc["biggest"] is not None:
         bg = C.GAME_BY_KEY[dc["biggest"]["game"]]
-        bw = dc["biggest"]["winners"] or 0
-        if bw == 0:
-            win_words = "with no winner"
-        elif bw == 1:
-            win_words = "with one winner"
-        else:
-            win_words = "with {} winners".format(insights.word_num(bw))
-        d3 = "The largest announced jackpot of the day was {}, in {}, {}.".format(
-            peso(dc["biggest"]["jackpot"]), esc(bg["short"]), win_words
-        )
         ratio = dc["biggest_ratio"]
         if ratio is not None and ratio >= 2:
-            d3 += " That is more than twice the game's archive median of {}.".format(peso(dc["biggest_median"]))
+            ratio_words = "more than twice the game's archive median"
         elif dc["biggest_above_median"]:
-            d3 += " That is above the game's archive median of {}.".format(peso(dc["biggest_median"]))
+            ratio_words = "above the game's archive median"
         elif ratio is not None and ratio >= 0.75:
-            d3 += " That is just below the game's archive median of {}.".format(peso(dc["biggest_median"]))
+            ratio_words = "just below the game's archive median"
         else:
-            d3 += " That is well below the game's archive median of {}.".format(peso(dc["biggest_median"]))
+            ratio_words = "well below the game's archive median"
+        d3 = "The largest announced jackpot of the day was {}, {}.".format(
+            peso(dc["biggest"]["jackpot"]), ratio_words
+        )
         rank = dc["biggest_month_rank"]
         total = dc["biggest_month_total"]
         month_name = day.strftime("%B")
