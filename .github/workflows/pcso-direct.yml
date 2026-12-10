@@ -1,0 +1,73 @@
+name: PCSO direct sweep
+
+# Fast path: pull the latest results straight from pcso.gov.ph shortly
+# after each draw, instead of waiting for the Hugging Face dataset's
+# once-a-day publish (9-17 h lag). The HF workflow (update.yml) keeps
+# running unchanged as the primary source and fallback.
+#
+#   06:10 UTC = 14:10 PHT  (after the 2:00 PM draws)
+#   09:10 UTC = 17:10 PHT  (after the 5:00 PM draws)
+#   13:10 UTC = 21:10 PHT  (after the 9:00 PM draws, incl. big games)
+#
+# If PCSO blocks the runner (HTTP 403, known Akamai behaviour), the step
+# exits 0 with blocked=true and nothing is deployed; the HF path covers it.
+
+on:
+  schedule:
+    - cron: "10 6,9,13 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: luminavale-deploy
+  cancel-in-progress: false
+
+jobs:
+  pcso-direct:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch PCSO and merge new draws
+        id: pcso
+        run: python3 pcso_direct.py
+
+      - name: Show PCSO status
+        run: cat data/pcso-direct-status.json
+
+      - name: Build the site
+        if: steps.pcso.outputs.changed == 'true'
+        run: python3 build.py
+
+      - name: Run self-checks
+        if: steps.pcso.outputs.changed == 'true'
+        run: python3 check.py
+
+      - name: Commit refreshed data
+        if: steps.pcso.outputs.changed == 'true'
+        run: |
+          if [ -n "$(git status --porcelain data/draws.csv)" ]; then
+            git config user.name "luminavale-bot"
+            git config user.email "bot@luminavale.com"
+            git add data/
+            git commit -m "data: PCSO direct refresh $(date -u +%Y-%m-%dT%H:%MZ)"
+            git pull --rebase --autostash
+            git push
+          else
+            echo "No data changes; nothing to commit."
+          fi
+
+      - name: Deploy to Cloudflare Pages
+        if: steps.pcso.outputs.changed == 'true' && env.CLOUDFLARE_API_TOKEN != ''
+        run: npx --yes wrangler@3 pages deploy dist --project-name=luminavale --branch=main --commit-dirty=true

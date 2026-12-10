@@ -1,0 +1,49 @@
+name: Probe PCSO access from runner
+
+# One-off diagnostic (manual only): does PCSO's Akamai shield block GitHub
+# runner IPs the way it blocks datacentre/proxy IPs? Run it, read the HTTP
+# codes, then delete it if the answer is a stable 403. It writes nothing
+# and deploys nothing.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Runner egress IP
+        run: |
+          echo "ipv4: $(curl -s --max-time 20 https://api.ipify.org || echo unknown)"
+          echo "ipv6: $(curl -s --max-time 20 https://ifconfig.me || echo unknown)"
+
+      - name: curl PCSO with browser UA
+        run: |
+          for url in "https://www.pcso.gov.ph/" "https://www.pcso.gov.ph/SearchLottoResult.aspx"; do
+            echo "== $url"
+            curl -sS -o /dev/null -w "browser-UA: HTTP %{http_code} size=%{size_download}\n" --max-time 30 \
+              -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" \
+              "$url" || echo "curl failed"
+          done
+
+      - name: curl PCSO with plain UA
+        run: |
+          curl -sS -o /dev/null -w "plain-UA: HTTP %{http_code} size=%{size_download}\n" --max-time 30 \
+            -A "Mozilla/5.0" "https://www.pcso.gov.ph/SearchLottoResult.aspx" || echo "curl failed"
+
+      - name: python urllib like update.py
+        run: |
+          python3 - <<'EOF'
+          import urllib.request, urllib.error
+          for url in ["https://www.pcso.gov.ph/SearchLottoResult.aspx",
+                      "https://www.pcso.gov.ph/searchlottoresult.aspx?lotto=3d-lotto"]:
+              try:
+                  req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; luminavale-results-bot/1.0; +https://luminavale.com/about/)"})
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      body = r.read()
+                  print(url, "->", r.status, len(body), "bytes")
+              except urllib.error.HTTPError as e:
+                  print(url, "-> HTTP", e.code)
+              except Exception as e:
+                  print(url, "-> ERROR", e)
+          EOF
