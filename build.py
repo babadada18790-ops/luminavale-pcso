@@ -298,7 +298,7 @@ def header(path):
 
 def footer():
     game_links = "".join(
-        '<li><a href="/{}-result/">{}</a></li>'.format(C.GAME_BY_KEY[k]["base"], esc(label))
+        '<li><a href="/{}-result/">{} result today</a></li>'.format(C.GAME_BY_KEY[k]["base"], esc(label))
         for k, label in NAV_GAMES
     )
     return (
@@ -316,7 +316,8 @@ def footer():
         '    <nav class="footer-col" aria-label="Site">\n'
         "      <h2>Site</h2>\n"
         "      <ul>\n"
-        '        <li><a href="/pcso-lotto-results-today/">Results today</a></li>\n'
+        '        <li><a href="/pcso-lotto-results-today/">PCSO lotto results today</a></li>\n'
+        '        <li><a href="/2pm-lotto-result-today/">PCSO midday result (2PM)</a></li>\n'
         '        <li><a href="/pcso-lotto-results-yesterday/">Results yesterday</a></li>\n'
         '        <li><a href="/swertres-hearing-today/">Swertres hearing</a></li>\n'
         '        <li><a href="/ez2-hearing-today/">EZ2 hearing</a></li>\n'
@@ -690,10 +691,22 @@ def prize_tier_table(g):
     if g["kind"] == "lotto":
         tiers = [("Exact order", "Prize pool for the draw, shared between the winning tickets")]
     else:
-        tiers = [
-            ("Straight", "Exact order match, fixed prize per P10 play"),
-            ("Rambolito / Rambol", "Any order match, lower fixed prize per P10 play"),
-        ]
+        if g["key"] == "swertres":
+            tiers = [
+                ("Straight", "Exact order match, P4,500 per P10 play"),
+                ("Rambolito", "Any order match: P750 per P10 play with three different digits, "
+                               "P1,500 per P10 play when one digit repeats"),
+            ]
+        elif g["key"] == "ez2":
+            tiers = [
+                ("Straight", "Exact order match, P4,000 per P10 play"),
+                ("Rambol", "Either order match, P2,000 per P10 play"),
+            ]
+        else:
+            tiers = [
+                ("Straight", "Exact order match, fixed prize per P10 play"),
+                ("Rambolito / Rambol", "Any order match, lower fixed prize per P10 play"),
+            ]
     tier_html = "".join(
         '<li><span class="tier-name">{}</span><span class="tier-desc">{}</span></li>'.format(esc(a), esc(b))
         for a, b in tiers
@@ -773,7 +786,7 @@ def build_home():
             '  <div class="card-head"><span class="card-name">{}</span><span class="card-when">{}</span></div>\n'
             "  {}\n"
             "  {}\n"
-            '  <span class="card-cta">{} result</span>\n'
+            '  <span class="card-cta">{} result today</span>\n'
             "</a>".format(
                 g["base"],
                 esc(g["short"]),
@@ -904,16 +917,31 @@ def build_home():
         caption="Draw dates in " + month_start.strftime("%B %Y"),
     ) if calendar_rows else ""
 
+    # Descriptive anchors on purpose (2026-12-13): GSC showed the homepage
+    # taking 113/117 impressions while game hubs were invisible, and the
+    # homepage carried zero "result today" anchor text. Hub chips name the
+    # page they point at; slot chips point at the slot aggregate pages,
+    # which previously had no homepage link at all.
+    hub_chips = "".join(
+        '<a class="chip" href="/{}-result/">{} result today</a>'.format(g["base"], esc(g["short"]))
+        for g in C.GAMES
+    )
     quick_links = (
         '<div class="chips chips--tight">'
-        '<a class="chip" href="/pcso-lotto-results-today/">Results today</a>'
+        '<a class="chip" href="/pcso-lotto-results-today/">PCSO lotto results today</a>'
+        + hub_chips
+        + "</div>"
+        '<div class="chips chips--tight">'
+        '<a class="chip" href="/2pm-lotto-result-today/">PCSO midday result (2PM)</a>'
+        '<a class="chip" href="/5pm-lotto-result-today/">5PM lotto draw results</a>'
+        '<a class="chip" href="/9pm-lotto-result-today/">9PM lotto results</a>'
+        '<a class="chip" href="/swertres-result-9pm/">Swertres 9PM result</a>'
+        '<a class="chip" href="/swertres-result-5pm/">Swertres 5PM result</a>'
+        '<a class="chip" href="/swertres-result-2pm/">Swertres 2PM result</a>'
+        '<a class="chip" href="/ez2-result-9pm/">EZ2 9PM result</a>'
+        '<a class="chip" href="/ez2-result-5pm/">EZ2 5PM result</a>'
+        '<a class="chip" href="/ez2-result-2pm/">EZ2 2PM result</a>'
         '<a class="chip" href="/pcso-lotto-results-yesterday/">Results yesterday</a>'
-        '<a class="chip" href="/swertres-result-9pm/">Swertres 9PM</a>'
-        '<a class="chip" href="/swertres-result-5pm/">Swertres 5PM</a>'
-        '<a class="chip" href="/swertres-result-2pm/">Swertres 2PM</a>'
-        '<a class="chip" href="/ez2-result-9pm/">EZ2 9PM</a>'
-        '<a class="chip" href="/ez2-result-5pm/">EZ2 5PM</a>'
-        '<a class="chip" href="/ez2-result-2pm/">EZ2 2PM</a>'
         '<a class="chip chip--ghost" href="/swertres-hearing-today/">Swertres hearing</a>'
         '<a class="chip chip--ghost" href="/ez2-hearing-today/">EZ2 hearing</a>'
         '<a class="chip chip--ghost" href="/how-to-claim-prize/">How to claim a prize</a>'
@@ -977,7 +1005,7 @@ def build_home():
         "    <h2>Recent jackpot winners</h2>\n"
         '    <p class="section-sub">The most recent draws that produced a jackpot winner, with the '
         "announced jackpot. Each story names the winning combination and the draw date.</p>\n"
-        + recent_winners_block(None, limit=8)
+        + recent_winners_block(None, limit=4)
         + "\n  </div>\n"
         "</section>\n\n"
         '<section class="section">\n'
@@ -1026,7 +1054,8 @@ def build_home():
         "      <h2>Browse the archive</h2>\n"
         "      <p>Every draw date since January 2024, one page per day.</p>\n"
         "    </div>\n"
-        '    <div class="chips">' + month_links + '<a class="chip chip--ghost" href="/result/">All dates</a></div>\n'
+        '    <div class="chips">' + month_links + '<a class="chip chip--ghost" href="/result/">All dates</a>'
+        '<a class="chip chip--ghost" href="/pcso-lotto-results-by-date/">PCSO results by date</a></div>\n'
         "    <h2 class=\"sub-head\">" + month_start.strftime("%B %Y") + " draw calendar</h2>\n"
         "    <p class=\"muted\">Every date below has a page with all nine games, the announced prizes "
         "and the winner counts.</p>\n"
@@ -1053,8 +1082,8 @@ def build_home():
         "/",
         shell(
             "/",
-            "PCSO Lotto Results Today, " + med_date(TODAY),
-            "PCSO lotto results today in Philippine time: Swertres (3D), EZ2 (2D), 6/58, 6/55, 6/49, 6/45, 6/42, 6D and 4D, with prizes and winners. Fresh after each draw.",
+            "Swertres & PCSO Lotto Results Today, " + med_date(TODAY),
+            "Swertres result today plus EZ2 (2D), 6/58, 6/55, 6/49, 6/45, 6/42, 6D and 4D PCSO lotto results in Philippine time, with prizes and winners.",
             body,
             schemas=[
                 faq_schema(faq_pairs),
@@ -1501,7 +1530,9 @@ def build_game_prize(g):
             peso(g["minjackpot"])
         )
         if g["minjackpot"]
-        else '<div class="stat"><span class="stat-label">Prize type</span><span class="stat-value">Pari-mutuel</span></div>'
+        else '<div class="stat"><span class="stat-label">Prize type</span><span class="stat-value">{}</span></div>'.format(
+            "Fixed prize" if g["kind"] == "digit" else "Pari-mutuel"
+        )
     )
     # ---- recent jackpots (C1, 2026-12-03) ---------------------------------
     # Last-12-months range and the six most recent draws, computed from
@@ -1513,12 +1544,13 @@ def build_game_prize(g):
         last_rows.append(
             (
                 short_date(r["date"]),
+                fmt_time(r["time"]),
                 peso(r["jackpot"]) if r.get("jackpot") is not None else "n/a",
                 "{:,}".format(r["winners"]) if r.get("winners") is not None else "n/a",
             )
         )
     recent_table = table(
-        ["Draw date", "Announced jackpot" if pc["varies"] else "Prize per P10 play", "Winners"],
+        ["Draw date", "Draw time", "Announced jackpot" if pc["varies"] else "Prize per P10 play", "Winners"],
         last_rows,
         caption="The six most recent {} draws".format(g["short"]),
     )
@@ -3231,7 +3263,12 @@ def build_static_files():
         "  Cache-Control: public, max-age=300, must-revalidate\n"
     )
     (OUT / "_headers").write_text(headers, encoding="utf-8")
-    (OUT / "_redirects").write_text("/result/results-today/ /pcso-lotto-results-today/ 301\n", encoding="utf-8")
+    (OUT / "_redirects").write_text(
+        "/result/results-today/ /pcso-lotto-results-today/ 301\n"
+        "/3d-lotto-result/ /swertres-result/ 301\n"
+        "/3d-lotto-result /swertres-result/ 301\n",
+        encoding="utf-8",
+    )
     meta = {
         "generated_at_pht": NOW.isoformat(),
         "latest_draw_date": LATEST_DATE.isoformat(),

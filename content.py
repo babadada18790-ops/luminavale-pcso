@@ -58,8 +58,9 @@ GAMES = [
         ],
         "prize_paras": [
             "Swertres pays a fixed amount per P10 play instead of a shared jackpot. A Straight hit on the "
-            "standard P10 play pays P4,500. Rambolito pays less because one ticket covers every order of "
-            "the same three digits.",
+            "standard P10 play pays P4,500. Rambolito pays P750 per P10 play when your three digits are "
+            "all different, or P1,500 per P10 play when one digit repeats, because one ticket covers "
+            "every order of the same three digits.",
             "Prize rates are set by PCSO and printed on the back of every ticket. If the rates ever change, "
             "the ticket is what counts, not this page.",
         ],
@@ -75,8 +76,9 @@ GAMES = [
              "play type or across multiple draws."),
             ("What is Rambolito in Swertres?",
              "Rambolito is an any-order play. You win if the winning combination contains your three "
-             "digits in any arrangement, and it costs less to win than a Straight hit because it covers "
-             "every order."),
+             "digits in any arrangement. It pays P750 per P10 play when the three digits are all "
+             "different, or P1,500 per P10 play when one digit repeats, less than a Straight hit "
+             "because it covers every order."),
             ("Does a Swertres number repeat more often after it has not come out for a while?",
              "No. Each draw is independent. Numbers that have not appeared for a long time are not "
              "statistically more likely to appear next, which is why the numbers on our hearing page are "
@@ -536,7 +538,7 @@ SLOT_BY_SLUG = {s["slug"]: s for s in SLOTS}
 # own FAQ and its own slot-specific notes so the six pages are not clones.
 SESSION_COPY = {
     ("swertres", "2pm"): {
-        "title": "Swertres 2PM Result Today: 3D Lotto Midday Draw",
+        "title": "PCSO Swertres 2PM Result Today: 3D Lotto Midday Draw",
         "h1": "Swertres 2PM Result Today",
         "lede": "The winning three digits for the 2:00 PM Swertres (3D Lotto) draw, plus every "
                 "midday draw we hold on file.",
@@ -563,7 +565,7 @@ SESSION_COPY = {
         ],
     },
     ("swertres", "5pm"): {
-        "title": "Swertres 5PM Result Today: 3D Lotto Afternoon",
+        "title": "PCSO Swertres 5PM Result Today: 3D Lotto Afternoon",
         "h1": "Swertres 5PM Result Today",
         "lede": "Winning digits for the 5:00 PM Swertres (3D Lotto) draw, with the full afternoon "
                 "history on one page.",
@@ -584,11 +586,11 @@ SESSION_COPY = {
              "independent of each other."),
             ("How much does a Straight hit pay?",
              "A Straight hit on the standard P10 play pays P4,500, the same fixed rate in every slot. "
-             "Rambolito pays a lower fixed rate because it covers every order of the same digits."),
+             "Rambolito pays P750 per P10 play with three different digits, or P1,500 when one digit repeats, because it covers every order of the same digits."),
         ],
     },
     ("swertres", "9pm"): {
-        "title": "Swertres 9PM Result Today: 3D Lotto Evening Draw",
+        "title": "PCSO Swertres 9PM Result Today: 3D Lotto Evening Draw",
         "h1": "Swertres 9PM Result Today",
         "lede": "The 9:00 PM Swertres (3D Lotto) result, the last draw of the day and the one most "
                 "players check before midnight.",
@@ -1086,9 +1088,9 @@ SLOT_AGG = {
         ],
     },
     "5pm": {
-        "desc": "The 5PM Swertres and EZ2 results today with prizes and winner counts, plus two weeks of afternoon draws in Philippine time. Updated after each draw.",
+        "desc": "5PM lotto draw results today: Swertres and EZ2 with prizes and winner counts, plus two weeks of afternoon draws in Philippine time.",
         "path": "/5pm-lotto-result-today/",
-        "title": "5PM Lotto Result Today: Swertres and EZ2 Draws",
+        "title": "5PM Lotto Draw Results Today: Swertres & EZ2 Draws",
         "h1": "5PM Lotto Result Today",
         "lede": "The 5:00 PM Swertres and EZ2 results, with the announced prize and winner count for "
                 "each draw and the last two weeks of late-afternoon results underneath.",
@@ -1124,10 +1126,10 @@ SLOT_AGG = {
         ],
     },
     "2pm": {
-        "desc": "The 2PM Swertres and EZ2 results today with prizes and winner counts, plus recent midday draws in Philippine time. Updated after the midday draw.",
+        "desc": "PCSO midday result today: the 2PM Swertres and EZ2 results with prizes and winner counts, plus recent midday draws in Philippine time.",
         "path": "/2pm-lotto-result-today/",
-        "title": "2PM Lotto Result Today: Swertres and EZ2 Results",
-        "h1": "2PM Lotto Result Today",
+        "title": "PCSO Midday Result Today: 2PM Swertres & EZ2 Results",
+        "h1": "PCSO Midday Result Today (2PM)",
         "lede": "The 2:00 PM Swertres and EZ2 results for today, with prizes, winner counts and recent "
                 "midday draws in Philippine time.",
         "intro": [
