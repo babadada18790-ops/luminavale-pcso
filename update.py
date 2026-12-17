@@ -177,6 +177,136 @@ def atomic_write(path: Path, rows) -> None:
     os.replace(tmp, path)
 
 
+# --- GMA News fallback -------------------------------------------------------
+# The HF dataset can lag ~2 days. GMA News publishes a daily summary page
+# (JSON-LD description with every winning combination) the same evening, plus
+# per-draw pages for Swertres/EZ2 shortly after each draw. GMA rows carry no
+# prize/winner counts; merge() lets a later HF row with those fields replace
+# them, and a GMA row never overwrites an existing row. Any parse failure
+# yields no rows, so bad data can never displace good data.
+
+GMA_SUMMARY_GAMES = [
+    ("Ultra Lotto 6/58", "6-58"),
+    ("Grand Lotto 6/55", "6-55"),
+    ("Super Lotto 6/49", "6-49"),
+    ("Mega Lotto 6/45", "6-45"),
+    ("Lotto 6/42", "6-42"),
+    ("6D Lotto", "6d"),
+    ("4D Lotto", "4d"),
+]
+GMA_MAX = {"swertres": 9, "ez2": 31, "6-58": 58, "6-55": 55, "6-49": 49,
+           "6-45": 45, "6-42": 42, "6d": 9, "4d": 9}
+GAME_NAMES = {g["key"]: g["name"] for g in C.GAMES}
+
+
+def gma_fetch(url: str) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return resp.read().decode("utf-8", "ignore")
+
+
+def gma_row(game: str, date: dt.date, time: str, numbers, url: str):
+    picks = PICKS[game]
+    if len(numbers) != picks:
+        return None
+    try:
+        values = [int(n) for n in numbers]
+    except ValueError:
+        return None
+    if any(v < 0 or v > GMA_MAX[game] for v in values):
+        return None
+    if game in ("6-58", "6-55", "6-49", "6-45", "6-42", "ez2"):
+        if len(set(values)) != picks or any(v < 1 for v in values):
+            return None
+        numbers = ["{:02d}".format(v) for v in values]
+    else:
+        numbers = [str(v) for v in values]
+    row = {key: "" for key in HEADER}
+    row.update({
+        "game": game,
+        "game_name": GAME_NAMES[game],
+        "draw_date": date.isoformat(),
+        "draw_time": time,
+        "numbers": " ".join(numbers),
+        "source": url,
+    })
+    for i, n in enumerate(numbers, 1):
+        row["n{}".format(i)] = n
+    return row
+
+
+def gma_slug(date: dt.date) -> str:
+    return "{}-{}-{}".format(date.strftime("%B").lower(), date.day, date.year)
+
+
+def gma_summary_rows(date: dt.date):
+    url = "https://www.gmanetwork.com/news/lotto/results-{}/".format(gma_slug(date))
+    try:
+        html_text = gma_fetch(url)
+    except Exception as exc:  # noqa: BLE001 - fallback must never break the update
+        log("gma summary {}: {}".format(date, exc))
+        return []
+    m = re.search(r'"description":"Latest lotto draw results for [^:]+: ([^"]+)"', html_text)
+    if not m:
+        return []
+    desc = m.group(1).replace("\\/", "/")
+    rows = []
+    for name, key in GMA_SUMMARY_GAMES:
+        picks = PICKS[key]
+        mm = re.search(re.escape(name) + r" ((?:\d{1,2} ){" + str(picks - 1) + r"}\d{1,2})", desc)
+        if mm:
+            row = gma_row(key, date, "21:00", mm.group(1).split(), url)
+            if row:
+                rows.append(row)
+    for label, key in [("Swertres", "swertres"), ("2D", "ez2")]:
+        picks = PICKS[key]
+        for tag, time in [("2PM", "14:00"), ("5PM", "17:00"), ("9PM", "21:00")]:
+            mm = re.search(label + " " + tag + r" ((?:\d{1,2} ){" + str(picks - 1) + r"}\d{1,2})", desc)
+            if mm:
+                row = gma_row(key, date, time, mm.group(1).split(), url)
+                if row:
+                    rows.append(row)
+    return rows
+
+
+def gma_per_draw_rows(date: dt.date):
+    rows = []
+    for prefix, key, label in [("swertres", "swertres", "Swertres"), ("2d", "ez2", "2D")]:
+        picks = PICKS[key]
+        for tag, time in [("2pm", "14:00"), ("5pm", "17:00"), ("9pm", "21:00")]:
+            url = "https://www.gmanetwork.com/news/lotto/results/{}{}-{}/".format(
+                prefix, tag, gma_slug(date))
+            try:
+                html_text = gma_fetch(url)
+            except Exception:  # noqa: BLE001 - 404 simply means not published yet
+                continue
+            m = re.search(
+                r'"description":"Here\'s the lotto result of ' + label + " " + tag.upper()
+                + r"\s+winning numbers ((?:\d{1,2} ){" + str(picks - 1) + r"}\d{1,2})",
+                html_text)
+            if m:
+                row = gma_row(key, date, time, m.group(1).split(), url)
+                if row:
+                    rows.append(row)
+    return rows
+
+
+def gma_rows(today: dt.date):
+    rows = []
+    for back in range(0, 4):
+        rows.extend(gma_summary_rows(today - dt.timedelta(days=back)))
+    for back in range(0, 2):
+        rows.extend(gma_per_draw_rows(today - dt.timedelta(days=back)))
+    # dedupe, summary and per-draw should agree; first wins
+    seen, unique = set(), []
+    for row in rows:
+        key = (row["game"], row["draw_date"], row["draw_time"])
+        if key not in seen:
+            seen.add(key)
+            unique.append(row)
+    return unique
+
+
 def verify_official() -> None:
     """Best-effort cross-check. PCSO blocks many data-centre IPs; this never fails the run."""
     targets = {
@@ -217,36 +347,52 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001
             log(str(exc))
 
+    merged, added, touched = existing, 0, 0
+    hf_note = None
     if payload is None:
-        write_status("kept_previous", reason="every source failed", latest=existing_latest, rows=len(existing))
-        log("no source reachable; keeping the previous data file (site stays online with old results)")
-        return 0
+        hf_note = "every HF source failed"
+        log("no HF source reachable; trying GMA fallback only")
+    else:
+        try:
+            fresh = read_rows(payload.decode("utf-8", "replace"))
+            clean, reason = validate(fresh, existing_latest)
+        except Exception as exc:  # noqa: BLE001
+            clean, reason = [], "unparsable source: {}".format(exc)
+        if reason:
+            hf_note = reason
+            log("HF batch rejected: {} - trying GMA fallback only".format(reason))
+        else:
+            merged, added, touched = merge(existing, clean)
 
+    # GMA fallback fills draws the HF dataset has not published yet.
+    gma_added = 0
     try:
-        fresh = read_rows(payload.decode("utf-8", "replace"))
-    except Exception as exc:  # noqa: BLE001
-        write_status("kept_previous", reason="unparsable source: {}".format(exc), latest=existing_latest)
-        log("source could not be parsed; keeping previous data")
+        fallback = gma_rows(dt.datetime.now(PHT).date())
+        if fallback:
+            merged, gma_added, _ = merge(merged, fallback)
+            log("gma fallback: {} rows parsed, +{} new draws".format(len(fallback), gma_added))
+    except Exception as exc:  # noqa: BLE001 - fallback must never break the update
+        log("gma fallback failed: {}".format(exc))
+
+    if added == 0 and touched == 0 and gma_added == 0:
+        write_status("kept_previous", reason=hf_note or "no new draws",
+                     latest=existing_latest, rows=len(existing))
+        log("no new draws from any source; keeping previous data")
         return 0
 
-    clean, reason = validate(fresh, existing_latest)
-    if reason:
-        write_status("kept_previous", reason=reason, latest=existing_latest, rows=len(existing))
-        log("batch rejected: {} - keeping previous data".format(reason))
-        return 0
-
-    merged, added, touched = merge(existing, clean)
     new_latest = max(r["draw_date"] for r in merged)
     atomic_write(DRAWS, merged)
     write_status(
         "updated",
         added=added,
+        gma_added=gma_added,
         refreshed=touched,
         rows=len(merged),
         latest=new_latest,
         previous_latest=existing_latest,
     )
-    log("merged: +{} new draws, {} refreshed, {} total, latest {}".format(added, touched, len(merged), new_latest))
+    log("merged: +{} HF draws, +{} GMA draws, {} refreshed, {} total, latest {}".format(
+        added, gma_added, touched, len(merged), new_latest))
 
     if args.verify:
         verify_official()
