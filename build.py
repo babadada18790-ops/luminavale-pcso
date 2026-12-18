@@ -22,6 +22,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import content as C
+import hubs
 import insights
 import month_pages
 
@@ -277,6 +278,11 @@ def header(path):
         items.append('<a class="{}" href="{}">{}</a>'.format(cls, href, esc(label)))
     archive_active = " is-active" if path.startswith("/result/") else ""
     items.append('<a class="nav-link{}" href="/result/">Archive</a>'.format(archive_active))
+    for href, label in (("/winners/", "Winners"), ("/jackpot/", "Jackpot"),
+                        ("/lotto-statistics/", "Statistics"),
+                        ("/lotto-ticket-checker/", "Checker")):
+        cls = "nav-link is-active" if path.startswith(href) else "nav-link"
+        items.append('<a class="{}" href="{}">{}</a>'.format(cls, href, label))
     nav = "".join(items)
     return (
         '<header class="site-header">\n'
@@ -322,6 +328,11 @@ def footer():
         '        <li><a href="/swertres-hearing-today/">Swertres hearing</a></li>\n'
         '        <li><a href="/ez2-hearing-today/">EZ2 hearing</a></li>\n'
         '        <li><a href="/how-to-claim-prize/">How to claim a prize</a></li>\n'
+        '        <li><a href="/winners/">Jackpot winners</a></li>\n'
+        '        <li><a href="/jackpot/">Jackpot history</a></li>\n'
+        '        <li><a href="/lotto-statistics/">Lotto statistics</a></li>\n'
+        '        <li><a href="/hot-cold-numbers/">Hot and cold numbers</a></li>\n'
+        '        <li><a href="/lotto-ticket-checker/">Ticket checker</a></li>\n'
         '        <li><a href="/result/">Daily archive</a></li>\n'
         '        <li><a href="/about/">About</a></li>\n'
         '        <li><a href="/methodology/">Methodology</a></li>\n'
@@ -1006,7 +1017,23 @@ def build_home():
         '    <p class="section-sub">The most recent draws that produced a jackpot winner, with the '
         "announced jackpot. Each story names the winning combination and the draw date.</p>\n"
         + recent_winners_block(None, limit=4)
-        + "\n  </div>\n"
+        + '\n    <p class="muted">Full index: <a href="/winners/">every jackpot-winning draw</a> '
+        '&middot; <a href="/jackpot/">jackpot history and rollovers</a></p>\n'
+        "  </div>\n"
+        "</section>\n\n"
+        '<section class="section">\n'
+        '  <div class="wrap">\n'
+        "    <h2>Statistics and tools</h2>\n"
+        '    <p class="section-sub">Computed from the full published archive, '
+        "refreshed after each draw.</p>\n"
+        '    <div class="chips">'
+        '<a class="chip" href="/lotto-statistics/">Lotto statistics by draw time</a>'
+        '<a class="chip" href="/hot-cold-numbers/">Hot and cold numbers</a>'
+        '<a class="chip" href="/lotto-ticket-checker/">Ticket checker</a>'
+        '<a class="chip" href="/winners/">Jackpot winners</a>'
+        '<a class="chip" href="/jackpot/">Jackpot history</a>'
+        "</div>\n"
+        "  </div>\n"
         "</section>\n\n"
         '<section class="section">\n'
         '  <div class="wrap">\n'
@@ -3296,9 +3323,35 @@ def build_404():
     )
 
 
+HUB_PATHS = {"/winners/", "/jackpot/", "/lotto-statistics/", "/hot-cold-numbers/",
+             "/lotto-ticket-checker/", "/pcso-lotto-results-today/",
+             "/2pm-lotto-result-today/", "/5pm-lotto-result-today/",
+             "/9pm-lotto-result-today/"}
+
+
+def sitemap_priority(path, fallback):
+    # Hub-weighted sitemap (2026-12-18): the pages that aggregate the archive
+    # carry the weight; the bulk date/month/winner matrix is demoted so crawl
+    # budget lands on hubs first. Hubs are also listed first.
+    if path == "/":
+        return "1.0"
+    if path in HUB_PATHS:
+        return "0.9"
+    if re.match(r"/\d+-winner-", path):
+        return "0.5"
+    if re.match(r"/result/\d{4}/\d{2}/\d{2}/$", path):
+        return "0.3"
+    if re.match(r"/result/\d{4}/\d{2}/$", path) or re.search(r"-result/\d{4}/\d{2}/$", path):
+        return "0.4"
+    if re.search(r"-(result|schedule|prize|faq)/$|hearing|how-to|history", path):
+        return "0.8"
+    return fallback
+
+
 def build_sitemap():
     parts = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for path, lastmod, priority in sorted(PAGES, key=lambda p: p[0]):
+    weighted = [(p, lm, sitemap_priority(p, pr)) for p, lm, pr in PAGES]
+    for path, lastmod, priority in sorted(weighted, key=lambda p: (-float(p[2]), p[0])):
         parts.append(
             "  <url><loc>{}{}</loc><lastmod>{}</lastmod><changefreq>daily</changefreq><priority>{}</priority></url>".format(
                 C.BASE_URL, path, lastmod, priority
@@ -4076,6 +4129,7 @@ def main():
     build_methodology()
     build_data_sources()
     build_author()
+    hubs.build_all(globals())
     build_static_files()
     build_404()
     build_sitemap()

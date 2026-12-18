@@ -307,6 +307,84 @@ def gma_rows(today: dt.date):
     return unique
 
 
+# --- LottoPCSO intraday fallback --------------------------------------------
+# GMA per-draw pages and the HF dataset both lag the 2PM/5PM draws by hours.
+# lottopcso.com updates its daily summary page within the hour, so it fills
+# same-day Swertres/EZ2 (and 9PM games) until HF/GMA publish; merge() lets a
+# later HF row carrying prize/winner fields replace these rows, so a wrong
+# intraday number self-corrects. Direct fetch first (bot check on some
+# egress IPs), then the keyless Firecrawl scrape endpoint. Any failure
+# yields no rows.
+
+LOTTOPCSO_GAMES = [
+    ("6/58 Ultra Lotto", "6-58"),
+    ("6/55 Grand Lotto", "6-55"),
+    ("6/49 Super Lotto", "6-49"),
+    ("6/45 Mega Lotto", "6-45"),
+    ("6/42 Lotto", "6-42"),
+    ("6D Lotto", "6d"),
+    ("4D Lotto", "4d"),
+]
+
+
+def lottopcso_fetch(url: str) -> str:
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            text = resp.read().decode("utf-8", "ignore")
+        if "Winning Combination" in text or "3D Lotto" in text:
+            text = re.sub(r"<script.*?</script>|<style.*?</style>", " ", text, flags=re.S)
+            return re.sub(r"<[^>]+>", "|", text)
+    except Exception as exc:  # noqa: BLE001
+        log("lottopcso direct {}: {}".format(url, exc))
+    payload = json.dumps({"url": url, "formats": ["markdown"]}).encode()
+    req = urllib.request.Request(
+        "https://api.firecrawl.dev/v2/scrape",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        data = json.loads(resp.read().decode("utf-8", "ignore"))
+    return (data.get("data") or {}).get("markdown") or ""
+
+
+def lottopcso_rows(date: dt.date):
+    url = "https://www.lottopcso.com/pcso-lotto-result-{}/".format(gma_slug(date))
+    try:
+        text = lottopcso_fetch(url)
+    except Exception as exc:  # noqa: BLE001 - fallback must never break the update
+        log("lottopcso {}: {}".format(date, exc))
+        return []
+    if not text:
+        return []
+    rows = []
+    # Digit games: "| 3D Lotto | ... | **2:00 PM** | 6-1-7 |" sections.
+    for label, key in [("3D Lotto", "swertres"), ("2D Lotto", "ez2")]:
+        section = re.search(re.escape(label) + r"(.{0,600})", text, flags=re.S)
+        if not section:
+            continue
+        for tag, time in [("2:00 PM", "14:00"), ("5:00 PM", "17:00"), ("9:00 PM", "21:00")]:
+            mm = re.search(re.escape(tag) + r"[^0-9]{0,12}((?:\d{1,2}-){1,2}\d{1,2})", section.group(1))
+            if mm:
+                row = gma_row(key, date, time, mm.group(1).split("-"), url)
+                if row:
+                    rows.append(row)
+    # 9PM games: header, then "Winning Combination | 01-02-..." (lotto) or
+    # "9:00 PM | 1-2-3-4" (4D/6D).
+    for name, key in LOTTOPCSO_GAMES:
+        section = re.search(re.escape(name) + r"(.{0,400})", text, flags=re.S)
+        if not section:
+            continue
+        picks = PICKS[key]
+        combo = r"((?:\d{1,2}-){" + str(picks - 1) + r"}\d{1,2})"
+        mm = re.search(r"(?:Winning Combination|9:00 PM)[^0-9]{0,12}" + combo, section.group(1))
+        if mm:
+            row = gma_row(key, date, "21:00", mm.group(1).split("-"), url)
+            if row:
+                rows.append(row)
+    return rows
+
+
 def verify_official() -> None:
     """Best-effort cross-check. PCSO blocks many data-centre IPs; this never fails the run."""
     targets = {
@@ -364,15 +442,19 @@ def main() -> int:
         else:
             merged, added, touched = merge(existing, clean)
 
-    # GMA fallback fills draws the HF dataset has not published yet.
+    # GMA + LottoPCSO fallbacks fill draws the HF dataset has not published
+    # yet (same-day 2PM/5PM slots in particular).
     gma_added = 0
+    today = dt.datetime.now(PHT).date()
     try:
-        fallback = gma_rows(dt.datetime.now(PHT).date())
+        fallback = gma_rows(today)
+        for back in range(0, 2):
+            fallback.extend(lottopcso_rows(today - dt.timedelta(days=back)))
         if fallback:
             merged, gma_added, _ = merge(merged, fallback)
-            log("gma fallback: {} rows parsed, +{} new draws".format(len(fallback), gma_added))
+            log("fallbacks: {} rows parsed, +{} new draws".format(len(fallback), gma_added))
     except Exception as exc:  # noqa: BLE001 - fallback must never break the update
-        log("gma fallback failed: {}".format(exc))
+        log("fallback failed: {}".format(exc))
 
     if added == 0 and touched == 0 and gma_added == 0:
         write_status("kept_previous", reason=hf_note or "no new draws",

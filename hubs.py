@@ -1,0 +1,422 @@
+"""Hub pages for luminavale.com: /winners/, /jackpot/, /lotto-statistics/,
+/hot-cold-numbers/ and /lotto-ticket-checker/.
+
+These are the five aggregation pages the archive was missing: every figure
+is computed from data/draws.csv at build time (the same validated archive
+the date pages publish), so the hubs refresh on every pipeline run and can
+never disagree with the draw pages they link to. Coverage is stated on
+every page as the actual archive range; nothing outside it is used.
+
+Called from build.py with the build module's globals as `ctx`, same pattern
+as month_pages, so the shared shell/table/formatting helpers are reused
+without a circular import.
+"""
+
+from __future__ import annotations
+
+import collections
+import json
+import statistics
+
+import month_pages
+
+LOTTO_KEYS = ("6-58", "6-55", "6-49", "6-45", "6-42")
+DIGIT_KEYS = {"swertres": 3, "ez2": 2, "4d": 4, "6d": 6}
+SLOT_LABEL = {"14:00": "2:00 PM", "17:00": "5:00 PM", "21:00": "9:00 PM"}
+
+HUB_LINKS = [
+    ("/winners/", "Jackpot winners"),
+    ("/jackpot/", "Jackpot history"),
+    ("/lotto-statistics/", "Lotto statistics"),
+    ("/hot-cold-numbers/", "Hot and cold numbers"),
+    ("/lotto-ticket-checker/", "Ticket checker"),
+]
+
+
+def _ints(row):
+    return [int(n) for n in row["numbers"]]
+
+
+def _universe(g):
+    lo, hi = (int(x) for x in g["rng"].split("-"))
+    return range(lo, hi + 1)
+
+
+def _scope(ctx):
+    rows = ctx["ROWS"]
+    return (
+        '<p class="muted">Coverage: {:,} draws, {} to {}. Every figure on this '
+        "page is computed from the same published archive as the daily result "
+        "pages and refreshes after each draw. Past draws do not change the "
+        "odds of the next draw.</p>"
+    ).format(len(rows), ctx["short_date"](rows[0]["date"]), ctx["short_date"](rows[-1]["date"]))
+
+
+def _head(h1, lede):
+    return (
+        '<section class="page-head">\n  <div class="wrap">\n'
+        "    <h1>{}</h1>\n"
+        '    <p class="lede">{}</p>\n'
+        "  </div>\n</section>\n"
+    ).format(h1, lede)
+
+
+def _section(inner, tint=False):
+    cls = "section section--tint" if tint else "section"
+    return '<section class="{}">\n  <div class="wrap">\n{}\n  </div>\n</section>\n'.format(cls, inner)
+
+
+def _write(ctx, path, title, desc, body, schemas=None):
+    crumbs = [("Home", "/"), (title.split(":")[0], path)]
+    ctx["write_page"](
+        path,
+        ctx["shell"](
+            path,
+            title,
+            desc,
+            body,
+            schemas=[ctx["breadcrumb_schema"](crumbs)] + (schemas or []),
+            crumbs=crumbs,
+            dates=ctx["dates_for"](ctx["ROWS"]),
+        ),
+        ctx["LATEST_DATE"].isoformat(),
+        "0.9",
+    )
+
+
+def build_winners(ctx):
+    C = ctx["C"]
+    wins = [
+        r
+        for r in ctx["ROWS"]
+        if r["game"] in LOTTO_KEYS and r["winners"]
+    ]
+    wins.sort(key=lambda r: r["stamp"], reverse=True)
+    by_year = collections.defaultdict(list)
+    for r in wins:
+        by_year[r["date"].year].append(r)
+    parts = [
+        _head(
+            "PCSO Jackpot Winners",
+            "Every jackpot-winning draw in the archive, newest first: {:,} winning "
+            "draws across the five six-number games. Each row links to the full "
+            "story of that draw. PCSO does not publish winners' names, so neither "
+            "do we.".format(len(wins)),
+        )
+    ]
+    for i, year in enumerate(sorted(by_year, reverse=True)):
+        rows = []
+        for r in by_year[year]:
+            g = C.GAME_BY_KEY[r["game"]]
+            story = month_pages.winner_path(g, r)
+            rows.append(
+                [
+                    '<a href="{}">{}</a>'.format(ctx["date_href"](r["date"]), ctx["short_date"](r["date"])),
+                    '<a href="/{}-result/">{}</a>'.format(g["base"], ctx["esc"](g["name"])),
+                    ctx["balls"](r["numbers"], small=True),
+                    ctx["peso"](r["jackpot"]),
+                    "{:,}".format(r["winners"]),
+                    '<a href="{}">Draw story</a>'.format(story) if story else "",
+                ]
+            )
+        inner = "<h2>{}: {:,} jackpot-winning draws</h2>".format(year, len(by_year[year]))
+        inner += ctx["table"](
+            ["Date", "Game", "Winning combination", "Announced jackpot", "Winners", ""],
+            rows,
+            caption="PCSO jackpot-winning draws in {}".format(year),
+        )
+        if i == 0:
+            inner += _scope(ctx)
+        parts.append(_section(inner, tint=bool(i % 2)))
+    _write(
+        ctx,
+        "/winners/",
+        "PCSO Jackpot Winners: Every Winning Draw",
+        "Index of {:,} PCSO jackpot-winning draws with date, game, winning "
+        "combination, announced jackpot and winner count, newest first.".format(len(wins)),
+        "".join(parts),
+    )
+
+
+def build_jackpot(ctx):
+    C = ctx["C"]
+    parts = [
+        _head(
+            "PCSO Jackpot History and Trend",
+            "The latest announced jackpot for each six-number game, how long it "
+            "has been rolling over, and the recent jackpot path. Amounts are the "
+            "announced figures carried in the official draw record.",
+        )
+    ]
+    for i, key in enumerate(LOTTO_KEYS):
+        g = C.GAME_BY_KEY[key]
+        rows = ctx["BY_GAME"].get(key, [])
+        if not rows:
+            continue
+        latest = rows[-1]
+        win_dates = [r["date"] for r in rows if r["winners"]]
+        last_win = max(win_dates) if win_dates else None
+        since = sum(1 for r in rows if last_win and r["date"] > last_win)
+        amounts = [r["jackpot"] for r in rows if r["jackpot"]]
+        biggest = max(rows, key=lambda r: r["jackpot"] or 0)
+        summary = ctx["table"](
+            [
+                "Latest draw",
+                "Combination",
+                "Announced jackpot",
+                "Draws since last jackpot win",
+                "Biggest in archive",
+                "Median jackpot (n={:,})".format(len(amounts)),
+            ],
+            [
+                [
+                    '<a href="{}">{}</a>'.format(ctx["date_href"](latest["date"]), ctx["short_date"](latest["date"])),
+                    ctx["balls"](latest["numbers"], small=True),
+                    ctx["peso"](latest["jackpot"]),
+                    "{} (last win {})".format(since, ctx["short_date"](last_win)) if last_win else "n/a",
+                    "{} on {}".format(ctx["peso"](biggest["jackpot"]), ctx["short_date"](biggest["date"])),
+                    ctx["peso"](statistics.median(amounts)) if amounts else "n/a",
+                ]
+            ],
+            caption="{} jackpot summary".format(g["name"]),
+        )
+        history = ctx["table"](
+            ["Date", "Combination", "Announced jackpot", "Winners"],
+            [
+                [
+                    '<a href="{}">{}</a>'.format(ctx["date_href"](r["date"]), ctx["short_date"](r["date"])),
+                    ctx["balls"](r["numbers"], small=True),
+                    ctx["peso"](r["jackpot"]),
+                    "{:,}".format(r["winners"]) if r["winners"] is not None else "n/a",
+                ]
+                for r in reversed(rows[-20:])
+            ],
+            caption="{}: last 20 announced jackpots".format(g["name"]),
+        )
+        inner = '<h2><a href="/{}-result/">{}</a></h2>'.format(g["base"], ctx["esc"](g["name"]))
+        inner += summary + "<h3>{}: last 20 announced jackpots</h3>".format(ctx["esc"](g["short"]))
+        inner += history
+        if i == 0:
+            inner += _scope(ctx)
+        parts.append(_section(inner, tint=bool(i % 2)))
+    _write(
+        ctx,
+        "/jackpot/",
+        "PCSO Jackpot Today and Rollover History",
+        "Current PCSO jackpots for 6/58, 6/55, 6/49, 6/45 and 6/42, rollover "
+        "counts since the last win and the last 20 announced jackpots per game.",
+        "".join(parts),
+    )
+
+
+def _freq(rows, g):
+    cnt = collections.Counter()
+    last_seen = {}
+    for r in rows:
+        nums = _ints(r)
+        for n in set(nums) if g["key"] in LOTTO_KEYS else nums:
+            cnt[n] += 1
+            last_seen[n] = r["date"]
+    ranked = sorted(_universe(g), key=lambda n: (-cnt.get(n, 0), n))
+    return cnt, last_seen, ranked
+
+
+def _slots(ctx, g):
+    rows = ctx["BY_GAME"].get(g["key"], [])
+    if len(g["times"]) == 1:
+        return [("", rows)]
+    return [(t, [r for r in rows if r["time"] == t]) for t in g["times"]]
+
+
+def build_stats(ctx):
+    C = ctx["C"]
+    parts = [
+        _head(
+            "PCSO Lotto Statistics",
+            "How often each number has been drawn, split by draw time for "
+            "Swertres and EZ2: the 2PM, 5PM and 9PM draws are counted "
+            "separately, with the sample size on every table. These are past "
+            "counts, not predictions: every draw is independent.",
+        )
+    ]
+    for i, g in enumerate(C.GAMES):
+        inner = '<h2><a href="/{}-result/">{}</a></h2>'.format(g["base"], ctx["esc"](g["name"]))
+        for slot, rows in _slots(ctx, g):
+            if not rows:
+                continue
+            cnt, last_seen, ranked = _freq(rows, g)
+            label = " {} draw".format(SLOT_LABEL[slot]) if slot else ""
+            table_rows = []
+            for tag, group in (("Most drawn", ranked[:5]), ("Least drawn", ranked[-5:][::-1])):
+                for n in group:
+                    table_rows.append(
+                        [
+                            tag,
+                            str(n),
+                            "{:,}".format(cnt.get(n, 0)),
+                            ctx["short_date"](last_seen[n]) if n in last_seen else "never in archive",
+                        ]
+                    )
+            inner += "<h3>{}{}: sample n={:,} draws ({} to {})</h3>".format(
+                ctx["esc"](g["short"]),
+                label,
+                len(rows),
+                ctx["short_date"](rows[0]["date"]),
+                ctx["short_date"](rows[-1]["date"]),
+            )
+            inner += ctx["table"](
+                ["", "Number", "Times drawn", "Last drawn"],
+                table_rows,
+                caption="{} number frequency{}".format(g["name"], label),
+            )
+        if i == 0:
+            inner += _scope(ctx)
+        parts.append(_section(inner, tint=bool(i % 2)))
+    schema = ctx["dataset_schema"](
+        "PCSO draw statistics",
+        "Number frequency by game and draw time from the published PCSO draw archive.",
+        "/lotto-statistics/",
+        "2024-01-02/" + ctx["LATEST_DATE"].isoformat(),
+    )
+    _write(
+        ctx,
+        "/lotto-statistics/",
+        "PCSO Lotto Statistics by Game and Draw Time",
+        "Swertres, EZ2 and six-number lotto number frequency split by 2PM, 5PM "
+        "and 9PM draw, with the sample size and date range on every table.",
+        "".join(parts),
+        schemas=[schema],
+    )
+
+
+def build_hotcold(ctx):
+    C = ctx["C"]
+    parts = [
+        _head(
+            "PCSO Hot and Cold Numbers",
+            "Most and least drawn numbers over the last 30 and last 90 draws of "
+            "each game and draw slot, side by side. A 30-draw window is thin: "
+            "the counts are shown so you can see how thin.",
+        )
+    ]
+    for i, g in enumerate(C.GAMES):
+        inner = '<h2><a href="/{}-result/">{}</a></h2>'.format(g["base"], ctx["esc"](g["name"]))
+        for slot, rows in _slots(ctx, g):
+            if not rows:
+                continue
+            label = " {}".format(SLOT_LABEL[slot]) if slot else ""
+            table_rows = []
+            for window in (30, 90):
+                win = rows[-window:]
+                cnt, _last, ranked = _freq(win, g)
+                hot = ", ".join("{} ({:,}x)".format(n, cnt.get(n, 0)) for n in ranked[:5])
+                cold = ", ".join("{} ({:,}x)".format(n, cnt.get(n, 0)) for n in ranked[-5:][::-1])
+                table_rows.append(
+                    [
+                        "Last {:,} draws<br>{} to {}".format(
+                            len(win), ctx["short_date"](win[0]["date"]), ctx["short_date"](win[-1]["date"])
+                        ),
+                        hot,
+                        cold,
+                    ]
+                )
+            inner += "<h3>{}{}</h3>".format(ctx["esc"](g["short"]), label)
+            inner += ctx["table"](
+                ["Window", "Hot (most drawn)", "Cold (least drawn)"],
+                table_rows,
+                caption="{} hot and cold numbers{}".format(g["name"], label),
+            )
+        if i == 0:
+            inner += _scope(ctx)
+        parts.append(_section(inner, tint=bool(i % 2)))
+    _write(
+        ctx,
+        "/hot-cold-numbers/",
+        "PCSO Hot and Cold Numbers: Last 30 and 90 Draws",
+        "Hot and cold PCSO numbers per game and draw slot over the last 30 and "
+        "90 draws, with counts and the exact date range of each window.",
+        "".join(parts),
+    )
+
+
+def build_checker(ctx):
+    C = ctx["C"]
+    rows = ctx["ROWS"]
+    data = [[r["date"].isoformat(), r["game"], r["time"], _ints(r)] for r in rows]
+    opts = "".join(
+        '<option value="{}">{}</option>'.format(g["key"], ctx["esc"](g["name"])) for g in C.GAMES
+    )
+    body = _head(
+        "PCSO Lotto Ticket Checker",
+        "Enter your numbers and check them against every draw in the archive "
+        "({:,} draws, {} to {}). The check runs entirely in your browser; "
+        "nothing you type leaves this page.".format(
+            len(rows), ctx["short_date"](rows[0]["date"]), ctx["short_date"](rows[-1]["date"])
+        ),
+    )
+    inner = (
+        "<p>Digit games (Swertres, EZ2, 4D, 6D) match in exact order. "
+        "Six-number games match in any order, and partial matches of 3 or "
+        "more numbers are shown. A match here is a record of a past draw, "
+        "not a prize claim: the ticket and the official PCSO release decide.</p>"
+        '<p><label>Game <select id="checker-game">{}</select></label></p>'
+        '<p><label>Your numbers <input id="checker-nums" inputmode="numeric" '
+        'placeholder="e.g. 3 9 4 or 03 15 45 37 07 13" size="28"></label></p>'
+        '<p><button class="btn" id="checker-go" type="button">Check ticket</button></p>'
+        '<div id="checker-out" aria-live="polite"></div>'
+    ).format(opts)
+    inner += _scope(ctx)
+    inner += (
+        "<script>\n"
+        "const DRAWS=" + json.dumps(data, separators=(",", ":")) + ";\n"
+        "const DIGIT=" + json.dumps(DIGIT_KEYS) + ";\n"
+        "document.getElementById('checker-go').onclick=function(){\n"
+        " var g=document.getElementById('checker-game').value;\n"
+        " var raw=document.getElementById('checker-nums').value.trim().split(/[^0-9]+/).filter(Boolean).map(Number);\n"
+        " var out=document.getElementById('checker-out');\n"
+        " var need=DIGIT[g]||6;\n"
+        " if(raw.length!==need){out.innerHTML='<p>Enter exactly '+need+' numbers for this game.</p>';return;}\n"
+        " var hits=[];\n"
+        " for(var i=0;i<DRAWS.length;i++){\n"
+        "  var d=DRAWS[i]; if(d[1]!==g)continue;\n"
+        "  if(DIGIT[g]){ if(d[3].join(',')===raw.join(','))hits.push([d[0],d[2],d[3],'exact order match']); }\n"
+        "  else{ var m=0; for(var j=0;j<raw.length;j++){ if(d[3].indexOf(raw[j])>=0)m++; }"
+        " if(m>=3)hits.push([d[0],d[2],d[3],m+' of 6 matched']); }\n"
+        " }\n"
+        " hits.reverse();\n"
+        " if(!hits.length){out.innerHTML='<p>No matching draw in the archive range stated above.</p>';return;}\n"
+        " var html='<p><strong>'+hits.length+' matching draw(s)</strong>, newest first:</p>'"
+        "+'<div class=\"table-scroll\"><table class=\"data-table\"><thead><tr><th>Date</th><th>Draw</th>"
+        "<th>Winning numbers</th><th>Match</th></tr></thead><tbody>';\n"
+        " hits.slice(0,100).forEach(function(h){html+='<tr><td>'+h[0]+'</td><td>'+h[1]+'</td><td>'"
+        "+h[2].join(' - ')+'</td><td>'+h[3]+'</td></tr>';});\n"
+        " out.innerHTML=html+'</tbody></table></div>';\n"
+        "};\n"
+        "</script>"
+    )
+    body += _section(inner)
+    schema = {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "PCSO Lotto Ticket Checker",
+        "applicationCategory": "UtilitiesApplication",
+        "url": C.BASE_URL + "/lotto-ticket-checker/",
+    }
+    _write(
+        ctx,
+        "/lotto-ticket-checker/",
+        "PCSO Lotto Ticket Checker",
+        "Check your PCSO ticket numbers against the full Swertres, EZ2, 4D, 6D "
+        "and six-number lotto draw archive, entirely in your browser.",
+        body,
+        schemas=[schema],
+    )
+
+
+def build_all(ctx):
+    build_winners(ctx)
+    build_jackpot(ctx)
+    build_stats(ctx)
+    build_hotcold(ctx)
+    build_checker(ctx)
+    return len(HUB_LINKS)

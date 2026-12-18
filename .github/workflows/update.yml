@@ -1,13 +1,16 @@
 name: Update results and deploy
 
-# Two crons:
-#   5,35 6-15 * * *  -> every 30 minutes between 06:05 and 15:35 UTC (14:05-23:35 PHT), covering
-#                        the 2:00 PM, 5:00 PM and 9:00 PM draws.
-#   10 16 * * *      -> 00:10 PHT sweep, catches anything published after the last window.
+# Crons (UTC; PHT = UTC+8):
+#   5,35 6-15 * * *       -> every 30 minutes 14:05-23:35 PHT, covering all draws.
+#   10,20,40,50 6,9,13    -> denser polling in the hour after each draw
+#                            (14:10-14:50, 17:10-17:50, 21:10-21:50 PHT) so a
+#                            same-day source landing is picked up in minutes.
+#   10 16 * * *           -> 00:10 PHT sweep, catches anything published late.
 
 on:
   schedule:
     - cron: "5,35 6-15 * * *"
+    - cron: "10,20,40,50 6,9,13 * * *"
     - cron: "10 16 * * *"
   workflow_dispatch:
   push:
