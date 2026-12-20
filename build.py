@@ -826,6 +826,40 @@ def build_home():
                 '<span class="today-state">Pending</span></li>'.format(esc(g["short"]), fmt_time(t))
             )
 
+    # GEO (2026-12-20): computed conclusion in the hero, from the same
+    # today_draws / BY_GAME rows the cards below render, so an AI answer
+    # engine can cite today's numbers without scraping the cards. When no
+    # draw for TODAY is in the archive yet, it says so and names the latest
+    # released result per game instead of passing old numbers off as today's.
+    released_today = [(g, t, m) for g, t, m in today_draws if m]
+    if released_today:
+        hero_conclusion = (
+            "PCSO results released today, {} (Philippine Time): ".format(long_date(TODAY))
+            + "; ".join(
+                "{} {} at {}".format(g["short"], "-".join(m["numbers"]), fmt_time(t))
+                for g, t, m in released_today
+            )
+            + ". Draws not listed here have not been released yet."
+        )
+    else:
+        latest_bits = []
+        for g in C.GAMES:
+            rows_g = BY_GAME.get(g["key"], [])
+            if rows_g:
+                r = rows_g[-1]
+                latest_bits.append(
+                    "{} {} ({}, {})".format(
+                        g["short"], "-".join(r["numbers"]),
+                        short_date(r["date"]), fmt_time(r["time"]),
+                    )
+                )
+        hero_conclusion = (
+            "No PCSO draw for today, {}, is in the archive yet. "
+            "The latest released results are: ".format(long_date(TODAY))
+            + "; ".join(latest_bits)
+            + " (Philippine Time)."
+        )
+
     faq_pairs = C.HOME_FAQ + C.HOME_FAQ_EXTRA
     faq_html = "".join(
         '<details class="faq-item"><summary>{}</summary><p>{}</p></details>'.format(esc(q), esc(a))
@@ -980,8 +1014,10 @@ def build_home():
         '<section class="hero">\n'
         '  <div class="wrap hero-inner">\n'
         "    <h1>PCSO Lotto Results Today</h1>\n"
-        '    <p class="lede">Swertres (3D), EZ2 (2D) and the six-number Lotto games: winning '
+        '    <p class="lede">Results from the Philippine Charity Sweepstakes Office (PCSO): '
+        "Swertres (3D), EZ2 (2D) and the six-number Lotto games, with winning "
         "combinations, announced prizes and winner counts, in Philippine time.</p>\n"
+        '    <p class="lede"><strong>' + esc(hero_conclusion) + "</strong></p>\n"
         '    <div class="hero-bar">\n'
         '      <div class="hero-date">\n'
         '        <span class="hero-date-label">Today</span>\n'

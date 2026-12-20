@@ -52,6 +52,32 @@ def _scope(ctx):
     ).format(len(rows), ctx["short_date"](rows[0]["date"]), ctx["short_date"](rows[-1]["date"]))
 
 
+def _fresh(ctx):
+    """GEO (2026-12-20): visible freshness line at the top of every hub,
+    from the latest draw stamp in the archive (never build time)."""
+    stamp = ctx["ROWS"][-1]["stamp"]
+    return (
+        '<p class="updated-line">Updated {} at {} PHT, after the latest '
+        "draw in the archive.</p>"
+    ).format(ctx["short_date"](stamp.date()), ctx["fmt_time"](stamp.strftime("%H:%M")))
+
+
+def _top(ctx):
+    """Freshness + Coverage, moved up directly under the hub head (GEO
+    2026-12-20) instead of after the first table."""
+    return _section(_fresh(ctx) + _scope(ctx))
+
+
+def _faq(ctx, pairs):
+    items = "".join(
+        '<details class="faq-item"><summary>{}</summary><p>{}</p></details>'.format(
+            ctx["esc"](q), ctx["esc"](a)
+        )
+        for q, a in pairs
+    )
+    return _section("<h2>Frequently asked questions</h2>" + '<div class="faq">' + items + "</div>", tint=True)
+
+
 def _head(h1, lede):
     return (
         '<section class="page-head">\n  <div class="wrap">\n'
@@ -102,7 +128,8 @@ def build_winners(ctx):
             "draws across the five six-number games. Each row links to the full "
             "story of that draw. PCSO does not publish winners' names, so neither "
             "do we.".format(len(wins)),
-        )
+        ),
+        _top(ctx),
     ]
     for i, year in enumerate(sorted(by_year, reverse=True)):
         rows = []
@@ -125,9 +152,34 @@ def build_winners(ctx):
             rows,
             caption="PCSO jackpot-winning draws in {}".format(year),
         )
-        if i == 0:
-            inner += _scope(ctx)
         parts.append(_section(inner, tint=bool(i % 2)))
+    latest_win = wins[0] if wins else None
+    faq_pairs = [
+        (
+            "How many PCSO jackpot-winning draws are listed here?",
+            "{:,} jackpot-winning draws across the five six-number games "
+            "(6/58, 6/55, 6/49, 6/45 and 6/42), newest first, computed from "
+            "the published archive of {:,} draws.".format(len(wins), len(ctx["ROWS"])),
+        ),
+    ]
+    if latest_win:
+        faq_pairs.append((
+            "What is the most recent PCSO jackpot win?",
+            "{} on {}: {} won {} with {:,} winning ticket(s).".format(
+                C.GAME_BY_KEY[latest_win["game"]]["name"],
+                ctx["short_date"](latest_win["date"]),
+                "-".join(latest_win["numbers"]),
+                ctx["peso_plain"](latest_win["jackpot"]),
+                latest_win["winners"],
+            ),
+        ))
+    faq_pairs.append((
+        "Does PCSO publish jackpot winners' names?",
+        "No. PCSO does not publish winners' names, so this page lists the "
+        "draw date, game, winning combination, announced jackpot and "
+        "winner count only.",
+    ))
+    parts.append(_faq(ctx, faq_pairs))
     _write(
         ctx,
         "/winners/",
@@ -135,6 +187,7 @@ def build_winners(ctx):
         "Index of {:,} PCSO jackpot-winning draws with date, game, winning "
         "combination, announced jackpot and winner count, newest first.".format(len(wins)),
         "".join(parts),
+        schemas=[ctx["faq_schema"](faq_pairs)],
     )
 
 
@@ -146,8 +199,10 @@ def build_jackpot(ctx):
             "The latest announced jackpot for each six-number game, how long it "
             "has been rolling over, and the recent jackpot path. Amounts are the "
             "announced figures carried in the official draw record.",
-        )
+        ),
+        _top(ctx),
     ]
+    faq_stats = []
     for i, key in enumerate(LOTTO_KEYS):
         g = C.GAME_BY_KEY[key]
         rows = ctx["BY_GAME"].get(key, [])
@@ -193,12 +248,39 @@ def build_jackpot(ctx):
             ],
             caption="{}: last 20 announced jackpots".format(g["name"]),
         )
+        faq_stats.append((g, latest, since, last_win, biggest))
         inner = '<h2><a href="/{}-result/">{}</a></h2>'.format(g["base"], ctx["esc"](g["name"]))
         inner += summary + "<h3>{}: last 20 announced jackpots</h3>".format(ctx["esc"](g["short"]))
         inner += history
-        if i == 0:
-            inner += _scope(ctx)
         parts.append(_section(inner, tint=bool(i % 2)))
+    faq_pairs = []
+    if faq_stats:
+        g_top, latest_top, since_top, last_win_top, _b = max(
+            faq_stats, key=lambda x: x[1]["jackpot"] or 0)
+        faq_pairs.append((
+            "Which PCSO game has the biggest jackpot right now?",
+            "{} has the largest latest announced jackpot: {} from the {} "
+            "draw ({}).".format(
+                g_top["name"], ctx["peso_plain"](latest_top["jackpot"]),
+                ctx["short_date"](latest_top["date"]),
+                "-".join(latest_top["numbers"])),
+        ))
+        g_big, _l, _s, _lw, biggest = max(faq_stats, key=lambda x: x[4]["jackpot"] or 0)
+        faq_pairs.append((
+            "What is the biggest PCSO jackpot in this archive?",
+            "The biggest announced jackpot in the archive is {} for {} on "
+            "{}.".format(ctx["peso_plain"](biggest["jackpot"]), g_big["name"],
+                         ctx["short_date"](biggest["date"])),
+        ))
+        rolling = [(g, since, lw) for g, _l, since, lw, _b in faq_stats if lw]
+        if rolling:
+            g_r, since_r, lw_r = max(rolling, key=lambda x: x[1])
+            faq_pairs.append((
+                "Which PCSO jackpot has rolled over the longest?",
+                "{} has gone {} draws since its last jackpot win on {}.".format(
+                    g_r["name"], since_r, ctx["short_date"](lw_r)),
+            ))
+    parts.append(_faq(ctx, faq_pairs))
     _write(
         ctx,
         "/jackpot/",
@@ -206,6 +288,7 @@ def build_jackpot(ctx):
         "Current PCSO jackpots for 6/58, 6/55, 6/49, 6/45 and 6/42, rollover "
         "counts since the last win and the last 20 announced jackpots per game.",
         "".join(parts),
+        schemas=[ctx["faq_schema"](faq_pairs)],
     )
 
 
@@ -237,7 +320,8 @@ def build_stats(ctx):
             "Swertres and EZ2: the 2PM, 5PM and 9PM draws are counted "
             "separately, with the sample size on every table. These are past "
             "counts, not predictions: every draw is independent.",
-        )
+        ),
+        _top(ctx),
     ]
     for i, g in enumerate(C.GAMES):
         inner = '<h2><a href="/{}-result/">{}</a></h2>'.format(g["base"], ctx["esc"](g["name"]))
@@ -269,8 +353,6 @@ def build_stats(ctx):
                 table_rows,
                 caption="{} number frequency{}".format(g["name"], label),
             )
-        if i == 0:
-            inner += _scope(ctx)
         parts.append(_section(inner, tint=bool(i % 2)))
     schema = ctx["dataset_schema"](
         "PCSO draw statistics",
@@ -297,7 +379,8 @@ def build_hotcold(ctx):
             "Most and least drawn numbers over the last 30 and last 90 draws of "
             "each game and draw slot, side by side. A 30-draw window is thin: "
             "the counts are shown so you can see how thin.",
-        )
+        ),
+        _top(ctx),
     ]
     for i, g in enumerate(C.GAMES):
         inner = '<h2><a href="/{}-result/">{}</a></h2>'.format(g["base"], ctx["esc"](g["name"]))
@@ -326,8 +409,6 @@ def build_hotcold(ctx):
                 table_rows,
                 caption="{} hot and cold numbers{}".format(g["name"], label),
             )
-        if i == 0:
-            inner += _scope(ctx)
         parts.append(_section(inner, tint=bool(i % 2)))
     _write(
         ctx,
@@ -354,7 +435,7 @@ def build_checker(ctx):
             len(rows), ctx["short_date"](rows[0]["date"]), ctx["short_date"](rows[-1]["date"])
         ),
     )
-    inner = (
+    inner = _fresh(ctx) + _scope(ctx) + (
         "<p>Digit games (Swertres, EZ2, 4D, 6D) match in exact order. "
         "Six-number games match in any order, and partial matches of 3 or "
         "more numbers are shown. A match here is a record of a past draw, "
@@ -365,7 +446,37 @@ def build_checker(ctx):
         '<p><button class="btn" id="checker-go" type="button">Check ticket</button></p>'
         '<div id="checker-out" aria-live="polite"></div>'
     ).format(opts)
-    inner += _scope(ctx)
+    faq_pairs = [
+        (
+            "How do I check my PCSO ticket against past draws?",
+            "Pick the game, enter your numbers, and press Check ticket. "
+            "The checker searches all {:,} draws in the archive ({} to {}) "
+            "and lists every matching draw, newest first.".format(
+                len(rows), ctx["short_date"](rows[0]["date"]),
+                ctx["short_date"](rows[-1]["date"])),
+        ),
+        (
+            "Does number order matter in the checker?",
+            "For digit games (Swertres, EZ2, 4D and 6D) the numbers must "
+            "match in exact order. For the six-number games any order "
+            "counts, and partial matches of 3 or more numbers are shown.",
+        ),
+        (
+            "Are my ticket numbers sent anywhere?",
+            "No. The check runs entirely in your browser; nothing you "
+            "type leaves this page. A match is a record of a past draw, "
+            "not a prize claim: the ticket and the official PCSO release "
+            "decide.",
+        ),
+    ]
+    inner += (
+        "<h2>Frequently asked questions</h2>"
+        + '<div class="faq">'
+        + "".join(
+            '<details class="faq-item"><summary>{}</summary><p>{}</p></details>'.format(
+                ctx["esc"](q), ctx["esc"](a)) for q, a in faq_pairs)
+        + "</div>"
+    )
     inner += (
         "<script>\n"
         "const DRAWS=" + json.dumps(data, separators=(",", ":")) + ";\n"
@@ -409,7 +520,7 @@ def build_checker(ctx):
         "Check your PCSO ticket numbers against the full Swertres, EZ2, 4D, 6D "
         "and six-number lotto draw archive, entirely in your browser.",
         body,
-        schemas=[schema],
+        schemas=[schema, ctx["faq_schema"](faq_pairs)],
     )
 
 
