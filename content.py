@@ -128,7 +128,7 @@ GAMES = [
             ("Is the 9PM EZ2 result different from the 2PM and 5PM results?",
              "Yes. Each draw time is a separate draw with its own winning pair. Results are never carried "
              "over between slots."),
-            ("Can the same two numbers come out twice in one day?",
+            ("Can the same 2 numbers come out twice in one day?",
              "Yes. Slot results are independent, so a pair can repeat across the 2PM, 5PM and 9PM draws."),
         ],
     },
@@ -620,7 +620,7 @@ SESSION_COPY = {
     ("ez2", "2pm"): {
         "title": "EZ2 2PM Result Today: 2D Lotto Midday Draw",
         "h1": "EZ2 2PM Result Today",
-        "lede": "The two winning numbers for the 2:00 PM EZ2 (2D Lotto) draw, with the midday history "
+        "lede": "The 2 numbers for the 2:00 PM EZ2 (2D Lotto) draw, with the midday history "
                 "behind it.",
         "paras": [
             "EZ2 draws two numbers from 1 to 31, three times a day. The 2:00 PM draw is the first of "
@@ -635,7 +635,7 @@ SESSION_COPY = {
             ("What time is the EZ2 2PM draw?",
              "2:00 PM Philippine time, daily. EZ2 then draws again at 5:00 PM and 9:00 PM."),
             ("What numbers can come out in EZ2?",
-             "Two numbers, each between 1 and 31. The two numbers can be identical, so 7-7 is a valid "
+             "The 2 numbers are each between 1 and 31. The two numbers can be identical, so 7-7 is a valid "
              "result."),
             ("How much is a Straight hit worth?",
              "P4,000 per P10 Straight play, a fixed rate set by PCSO. Rambol pays P2,000 because it "
@@ -645,7 +645,7 @@ SESSION_COPY = {
     ("ez2", "5pm"): {
         "title": "EZ2 5PM Result Today: 2D Lotto Afternoon Draw",
         "h1": "EZ2 5PM Result Today",
-        "lede": "The 5:00 PM EZ2 (2D Lotto) pair, with every afternoon draw we hold on file.",
+        "lede": "The 2 numbers from the 5:00 PM EZ2 (2D Lotto) draw, with every afternoon draw we hold on file.",
         "paras": [
             "The 5:00 PM draw is the middle EZ2 draw of the day. It settles afternoon tickets and is "
             "usually the first result players see on the way home. The pair and the announced prize "
@@ -658,7 +658,7 @@ SESSION_COPY = {
             ("What time is the EZ2 5PM draw?",
              "5:00 PM Philippine time, daily, between the 2:00 PM and 9:00 PM draws."),
             ("Do the three EZ2 draws share a prize pool?",
-             "No. EZ2 pays a fixed amount per play, so each draw pays the same published rate "
+             "No. EZ2 pays a fixed amount per play for its 2 numbers, so each draw pays the same published rate "
              "regardless of how many players win."),
             ("Can I see the whole day at once?",
              "Yes. The EZ2 result page lists all three draws for the current day, and the daily "
@@ -668,7 +668,7 @@ SESSION_COPY = {
     ("ez2", "9pm"): {
         "title": "EZ2 9PM Result Today: 2D Lotto Evening Draw",
         "h1": "EZ2 9PM Result Today",
-        "lede": "The 9:00 PM EZ2 (2D Lotto) result, the last pair drawn each day.",
+        "lede": "The 2 numbers from the 9:00 PM EZ2 (2D Lotto) result, the last pair drawn each day.",
         "paras": [
             "The 9:00 PM draw is the final EZ2 draw of the day and the one with the heaviest search "
             "traffic. It settles the evening tickets and is released at the same hour as Swertres and "
@@ -685,7 +685,7 @@ SESSION_COPY = {
              "It settles evening tickets and lands at the same time as the lotto draws, so more people "
              "are checking results at that hour."),
             ("Is the 9PM pair the same as the Swertres 9PM result?",
-             "No. EZ2 draws two numbers from 1 to 31, Swertres draws three digits from 0 to 9. They are "
+             "No. EZ2 draws its 2 numbers from 1 to 31, Swertres draws three digits from 0 to 9. They are "
              "separate games drawn in the same hour."),
         ],
     },

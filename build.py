@@ -1317,13 +1317,23 @@ def build_game_result(g):
     ).format(esc(g["short"]), winners_html) if winners_html else ""
 
     heading = short_date(latest_day) + ("" if len(day_rows) == 1 else ", all three draws")
+    if g["key"] == "ez2":
+        # Synonym merge (2026-12-21): searchers also call EZ2 the "2 numbers"
+        # game. Title unchanged; phrase goes in lede, H2 and FAQ only.
+        heading = short_date(latest_day) + " \u2014 EZ2 2 numbers, all three draws"
+    lede = (
+        "The EZ2 2 numbers for today (2D Lotto), published in Philippine time with the announced {} "
+        "and winner count.".format(esc(g["prize_label"]))
+        if g["key"] == "ez2"
+        else "Winning numbers for {}, published in Philippine time with the announced {} "
+        "and winner count.".format(esc(g["name"]), esc(g["prize_label"]))
+    )
     crumbs = [("Home", "/"), (g["short"] + " result", base)]
     body = (
         '<section class="page-head">\n<div class="wrap">\n'
         "    <h1>{} Today</h1>\n"
         "    {}\n"
-        '    <p class="lede">Winning numbers for {}, published in Philippine time with the announced {} '
-        "and winner count.</p>\n"
+        '    <p class="lede">{}</p>\n'
         "    {}\n"
         '    <div class="meta-strip">{}</div>\n'
         '    <p class="next-line">{}</p>\n'
@@ -1352,8 +1362,7 @@ def build_game_result(g):
     ).format(
         esc(g["kw"]),
         alias_html,
-        esc(g["name"]),
-        esc(g["prize_label"]),
+        lede,
         updated_line(latest["stamp"]),
         "".join(stat_blocks),
         next_line,
@@ -1371,6 +1380,18 @@ def build_game_result(g):
         esc(g["name"]),
         notes_html + slot_html + extra_landing_links(g) + game_links(g),
     )
+
+    if g["key"] == "ez2":
+        faq_items = "".join(
+            '<details class="faq-item"><summary>{}</summary><p>{}</p></details>'.format(esc(q), esc(a))
+            for q, a in g["faq"]
+        )
+        body += (
+            '\n\n<section class="section section--tint">\n  <div class="wrap">\n'
+            "    <h2>EZ2 2 numbers questions</h2>\n"
+            '    <div class="faq">{}</div>\n'
+            "  </div>\n</section>"
+        ).format(faq_items)
 
     # Per-game monthly archive. The block links every month page and each month
     # page links back here, so the archive is crawlable from both directions.
@@ -1409,6 +1430,7 @@ def build_game_result(g):
             body,
             schemas=[
                 breadcrumb_schema(crumbs),
+                faq_schema(g["faq"]) if g["key"] == "ez2" else None,
                 dataset_schema(
                     g["name"] + " results",
                     "Winning combinations and announced prizes for {} (PCSO), with the latest draw and the twelve most recent draws.".format(g["name"]),
@@ -1796,19 +1818,30 @@ def build_game_faq(g):
         '<details class="faq-item"><summary>{}</summary><p>{}</p></details>'.format(esc(q), esc(a)) for q, a in g["faq"]
     )
     crumbs = [("Home", "/"), (g["short"] + " result", "/" + g["base"] + "-result/"), ("FAQ", base)]
+    if g["key"] == "ez2":
+        faq_lede = (
+            "The questions people ask most about the EZ2 2 numbers: draw times, prize rules and how "
+            "results are published."
+        )
+        more_h2 = "More on EZ2 2 numbers"
+    else:
+        faq_lede = (
+            "The questions people ask most about {}: draw times, prize rules and how "
+            "results are published.".format(esc(g["name"]))
+        )
+        more_h2 = "More on {}".format(esc(g["name"]))
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
         "    <h1>{} FAQ</h1>\n"
-        '    <p class="lede">The questions people ask most about {}: draw times, prize rules and how '
-        "results are published.</p>\n"
+        '    <p class="lede">{}</p>\n'
         "  </div>\n</section>\n"
         '<section class="section">\n  <div class="wrap">\n'
         '    <div class="faq">{}</div>\n'
         "  </div>\n</section>\n"
         '<section class="section section--tint">\n  <div class="wrap">\n'
-        "    <h2>More on {}</h2>\n    {}\n"
+        "    <h2>{}</h2>\n    {}\n"
         "  </div>\n</section>"
-    ).format(esc(g["short"]), esc(g["name"]), items, esc(g["name"]), game_links(g))
+    ).format(esc(g["short"]), faq_lede, items, more_h2, game_links(g))
     write_page(
         base,
         shell(
@@ -1931,7 +1964,7 @@ def build_session_pages():
                 "    {}\n"
                 "  </div>\n</section>\n"
                 '<section class="section section--tint">\n  <div class="wrap">\n'
-                "    <h2>{} history at {} PHT</h2>\n"
+                "    <h2>{}</h2>\n"
                 "    {}\n"
                 "    <p>{} draws are held for this slot in our archive, the oldest dated {}.</p>\n"
                 "  </div>\n</section>\n"
@@ -1963,8 +1996,11 @@ def build_session_pages():
                     C.BASE_URL + path,
                     "{}: {}".format(copy["h1"], short_date(latest["date"])),
                 ),
-                esc(g["short"]),
-                slot["full"],
+                (
+                    "EZ2 2 numbers history at {} PHT".format(slot["full"])
+                    if key == "ez2"
+                    else "{} history at {} PHT".format(esc(g["short"]), slot["full"])
+                ),
                 history_table,
                 len(slot_rows),
                 short_date(slot_rows[0]["date"]),
