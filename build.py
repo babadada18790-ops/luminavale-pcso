@@ -1644,7 +1644,13 @@ def build_game_prize(g):
         s1 = "Across the last 12 months the announced jackpot ran from {} to {}, {}, with a median of {}.".format(
             peso(pc["win_min"]), peso(pc["win_max"]), spread, peso(pc["win_median"])
         )
-        if pc["latest_branch"] == "near_top":
+        if pc.get("latest_jackpot") is None:
+            # GMA fallback rows can land before the announced jackpot figure;
+            # prize_context then has no latest_branch. Say so, do not crash.
+            s2 = "The latest draw, on {}, has no announced jackpot figure in our data yet.".format(
+                short_date(pc["latest"]["date"])
+            )
+        elif pc["latest_branch"] == "near_top":
             s2 = "The latest announced jackpot, {} on {}, sits near the top of that range.".format(
                 peso(pc["latest_jackpot"]), short_date(pc["latest"]["date"])
             )

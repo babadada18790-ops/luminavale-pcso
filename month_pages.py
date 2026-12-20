@@ -502,10 +502,17 @@ def build_game_month(ctx, g, year: int, month: int, months) -> bool:
                     peso(mc["month_max"]), peso(mc["archive_median"])
                 )
         if mc["hits"] == 0:
-            s2 = (
-                "None of the {} draws produced a jackpot winner, so the jackpot rolled over from the first draw "
-                "of the month to the last, closing at {}.".format(insights.word_num(n), peso(mc["closing_jackpot"]))
-            )
+            if mc.get("closing_jackpot") is None:
+                # Latest row may be a GMA fallback draw with no jackpot figure yet.
+                s2 = (
+                    "None of the {} draws produced a jackpot winner, so the jackpot rolled over from the "
+                    "first draw of the month to the last.".format(insights.word_num(n))
+                )
+            else:
+                s2 = (
+                    "None of the {} draws produced a jackpot winner, so the jackpot rolled over from the first draw "
+                    "of the month to the last, closing at {}.".format(insights.word_num(n), peso(mc["closing_jackpot"]))
+                )
         elif mc["hits"] == 1:
             if n == 1:
                 s2 = "The month's only draw produced a jackpot winner, on {}.".format(
@@ -603,7 +610,7 @@ def build_game_month(ctx, g, year: int, month: int, months) -> bool:
             s6 = "The month's largest jackpot came in the closing draw."
         else:
             s6 = "The month's largest jackpot came mid-month."
-        if mc["direction"] == "rose":
+        if mc.get("direction") == "rose":
             ratio = mc["last_jackpot"] / mc["first_jackpot"] if mc["first_jackpot"] else 1
             if ratio >= 2:
                 s7 = "The jackpot more than doubled across the month, from {} at the first draw to {} at the last.".format(
@@ -617,12 +624,15 @@ def build_game_month(ctx, g, year: int, month: int, months) -> bool:
                 s7 = "The jackpot climbed across the month, from {} at the first draw to {} at the last.".format(
                     peso(mc["first_jackpot"]), peso(mc["last_jackpot"])
                 )
-        elif mc["direction"] == "fell":
+        elif mc.get("direction") == "fell":
             s7 = "The jackpot fell back across the month, from {} at the first draw to {} at the last.".format(
                 peso(mc["first_jackpot"]), peso(mc["last_jackpot"])
             )
-        else:
+        elif mc.get("direction") == "held":
             s7 = "The jackpot ended the month near where it began, at {}.".format(peso(mc["last_jackpot"]))
+        else:
+            # First or last draw has no announced jackpot figure yet.
+            s7 = ""
     else:
         s6 = ""
         s7 = ""
