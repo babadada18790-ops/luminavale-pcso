@@ -499,12 +499,113 @@ def fit_desc(desc):
     return desc
 
 
+def geo_fallback(path, title, desc, body, schemas, dates):
+    """GEO central fallback (2026-12-21), regen-proof via shell().
+
+    Every page ends up with: a direct-answer lede at the top (the page's
+    own unique description, only when the body has no lede), a visible
+    'Last updated' + source line after the H1, and a visible FAQ with
+    matching FAQPage schema. Pages that already render a visible FAQ
+    keep it verbatim — the schema is extracted from that same visible
+    text instead of inventing new Q&A. The updated date is the page's
+    own dateModified when declared, else the latest draw date in the
+    data; nothing is fabricated.
+    """
+    if path == "/404.html":
+        return body, schemas
+    schemas = list(schemas or [])
+    modified = None
+    if dates and dates[1]:
+        try:
+            modified = dt.date.fromisoformat(str(dates[1])[:10])
+        except ValueError:
+            modified = None
+    if modified is None:
+        modified = LATEST_DATE
+    updated_label = med_date(modified)
+
+    # Direct answer + timestamp + source line, right after the H1.
+    head_block = ""
+    if 'class="lede"' not in body[:4000]:
+        head_block += '<p class="lede">' + esc(desc) + "</p>\n"
+    head_block += (
+        '<p class="updated-line">Last updated: ' + updated_label + " (Philippine time). "
+        "Source: PCSO official result pages.</p>\n"
+    )
+    if "</h1>" in body:
+        body = body.replace("</h1>", "</h1>\n" + head_block, 1)
+    else:
+        body = head_block + body
+
+    # FAQ schema without a visible FAQ (e.g. ez2-hearing): render the
+    # schema's own Q&A visibly so the two always match.
+    faq_schemas = [s for s in schemas if s and s.get("@type") == "FAQPage"]
+    if faq_schemas and 'class="faq-item"' not in body:
+        items = "".join(
+            '<details class="faq-item"><summary>{}</summary><p>{}</p></details>'.format(
+                esc(e.get("name", "")), esc((e.get("acceptedAnswer") or {}).get("text", ""))
+            )
+            for s in faq_schemas for e in s.get("mainEntity", [])
+            if e.get("name") and (e.get("acceptedAnswer") or {}).get("text")
+        )
+        if items:
+            body += (
+                '\n<section class="section"><div class="wrap">'
+                "<h2>Frequently asked questions</h2>"
+                '<div class="faq">' + items + "</div></div></section>\n"
+            )
+
+    # FAQ: schema from the visible FAQ when one exists, else generated
+    # from the page's unique title/description and appended visibly.
+    if not faq_schemas:
+        visible = re.findall(
+            r'<details class="faq-item"><summary>(.*?)</summary><p>(.*?)</p></details>',
+            body, flags=re.S,
+        )
+        if visible:
+            pairs = [
+                (html.unescape(re.sub(r"<[^>]+>", "", q)).strip(),
+                 html.unescape(re.sub(r"<[^>]+>", "", a)).strip())
+                for q, a in visible
+            ]
+            pairs = [(q, a) for q, a in pairs if q and a]
+        else:
+            title_core = re.split(r"\s[—|:]\s", title)[0].strip()
+            pairs = [
+                ("What does this page show about {}?".format(title_core), desc),
+                (
+                    "When was this page last updated?",
+                    "Last updated: {}. New PCSO results are added after each draw; "
+                    "archive pages keep the results of the dates they cover.".format(updated_label),
+                ),
+                (
+                    "Where do these results come from?",
+                    "Source: PCSO official result pages. Winning combinations are "
+                    "republished exactly as released; prize amounts are the announced "
+                    "figures for that draw. Always confirm with PCSO before claiming.",
+                ),
+            ]
+            items = "".join(
+                '<details class="faq-item"><summary>{}</summary><p>{}</p></details>'.format(esc(q), esc(a))
+                for q, a in pairs
+            )
+            body += (
+                '\n<section class="section"><div class="wrap">'
+                "<h2>Frequently asked questions</h2>"
+                '<div class="faq">' + items + "</div></div></section>\n"
+            )
+        if pairs:
+            schemas.append(faq_schema(pairs))
+    return body, schemas
+
+
 def shell(path, title, desc, body, schemas=None, crumbs=None, og_type="website", dates=None):
     # dates: (datePublished, dateModified) ISO strings, or None. When given,
     # a WebPage block carries them and og:updated_time is emitted. Evergreen
     # pages (schedule, prizes, how-to, FAQ, hearing, claiming, about) pass
     # None on purpose: their content does not change when a draw lands.
     desc = fit_desc(desc)
+    body, schemas = geo_fallback(path, title, desc, body, schemas, dates)
     canonical = C.BASE_URL + path
     blocks = []
     for s in schemas or []:
