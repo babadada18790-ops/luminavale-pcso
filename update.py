@@ -157,11 +157,18 @@ def merge(existing, fresh):
             index[key] = row
             continue
         # a later fetch that actually carries a prize or winner count wins;
-        # an official-source row also corrects a fallback row whose numbers
-        # differ (2026-12-21: lottopcso mirrored 6/55 numbers into 6/42)
-        official = "pcso.gov.ph" in (row.get("source") or "")
-        fallback_old = "pcso.gov.ph" not in (old.get("source") or "")
-        if (official and fallback_old and old.get("numbers") != row.get("numbers")) or (
+        # a higher-trust source also corrects a fallback row whose numbers
+        # differ (2026-12-21: lottopcso mirrored 6/55 numbers into 6/42;
+        # 2026-12-22: lottopcso mirrored 6/58 numbers into 6/49)
+        def rank(source):
+            source = source or ""
+            if "pcso.gov.ph" in source:
+                return 3
+            if "gmanetwork.com" in source:
+                return 2
+            return 1
+        if (rank(row.get("source")) > rank(old.get("source"))
+                and old.get("numbers") != row.get("numbers")) or (
             not old.get("jackpot_php") and row.get("jackpot_php")) or (
             not old.get("winners") and row.get("winners")
         ):
@@ -379,18 +386,35 @@ def lottopcso_rows(date: dt.date):
                 if row:
                     rows.append(row)
     # 9PM games: header, then "Winning Combination | 01-02-..." (lotto) or
-    # "9:00 PM | 1-2-3-4" (4D/6D).
+    # "9:00 PM | 1-2-3-4" (4D/6D). The page intro lists every game before
+    # the first table, so the first name occurrence is not the game's own
+    # section: a combination that sits after another game's name belongs
+    # to that game (2026-12-22: 6/49 inherited 6/58's combination, 6/42
+    # and 6D were missed). Skip those occurrences.
+    game_names = [name for name, _ in LOTTOPCSO_GAMES]
     for name, key in LOTTOPCSO_GAMES:
-        section = re.search(re.escape(name) + r"(.{0,1000})", text, flags=re.S)
-        if not section:
-            continue
         picks = PICKS[key]
         combo = r"((?:\d{1,2}\s*[-\u2013]\s*){" + str(picks - 1) + r"}\d{1,2})"
-        mm = re.search(r"(?:Winning Combination|9:00 PM|9PM)[^0-9]{0,16}" + combo, section.group(1))
-        if mm:
+        for occ in re.finditer(re.escape(name), text):
+            section = text[occ.end():occ.end() + 1000]
+            mm = re.search(r"(?:Winning Combination|9:00 PM|9PM)[^0-9]{0,16}" + combo, section)
+            if not mm:
+                continue
+            if any(other != name and other in section[:mm.start()]
+                   for other in game_names):
+                continue
             row = gma_row(key, date, "21:00", re.split(r"\s*[-\u2013]\s*", mm.group(1)), url)
             if row:
                 rows.append(row)
+            break
+    # Identical combinations across two lotto games mean section bleed,
+    # not a draw; drop them and let a later run fill the slots correctly.
+    lotto_numbers = [r["numbers"] for r in rows if r["game"].startswith("6-")]
+    dupes = {n for n in lotto_numbers if lotto_numbers.count(n) > 1}
+    if dupes:
+        log("lottopcso {}: dropping duplicated combinations {}".format(date, sorted(dupes)))
+        rows = [r for r in rows
+                if not (r["game"].startswith("6-") and r["numbers"] in dupes)]
     return rows
 
 
