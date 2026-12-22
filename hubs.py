@@ -424,6 +424,12 @@ def build_checker(ctx):
     C = ctx["C"]
     rows = ctx["ROWS"]
     data = [[r["date"].isoformat(), r["game"], r["time"], _ints(r)] for r in rows]
+    # 2026-12-22: archive externalised (was ~400KB inline in the HTML);
+    # fetched once on first click, page itself stays light.
+    assets = ctx["OUT"] / "assets"
+    assets.mkdir(parents=True, exist_ok=True)
+    (assets / "checker-data.json").write_text(
+        json.dumps(data, separators=(",", ":")), encoding="utf-8")
     opts = "".join(
         '<option value="{}">{}</option>'.format(g["key"], ctx["esc"](g["name"])) for g in C.GAMES
     )
@@ -479,9 +485,12 @@ def build_checker(ctx):
     )
     inner += (
         "<script>\n"
-        "const DRAWS=" + json.dumps(data, separators=(",", ":")) + ";\n"
+        "let DRAWS=null;\n"
         "const DIGIT=" + json.dumps(DIGIT_KEYS) + ";\n"
-        "document.getElementById('checker-go').onclick=function(){\n"
+        "document.getElementById('checker-go').onclick=async function(){\n"
+        " if(!DRAWS){document.getElementById('checker-out').innerHTML='<p>Loading archive...</p>';"
+        " try{DRAWS=await (await fetch('/assets/checker-data.json')).json();}"
+        "catch(e){document.getElementById('checker-out').innerHTML='<p>Archive failed to load; please retry.</p>';return;}}\n"
         " var g=document.getElementById('checker-game').value;\n"
         " var raw=document.getElementById('checker-nums').value.trim().split(/[^0-9]+/).filter(Boolean).map(Number);\n"
         " var out=document.getElementById('checker-out');\n"

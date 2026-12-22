@@ -61,6 +61,8 @@ HEADER = [
 UA = "Mozilla/5.0 (compatible; luminavale-results-bot/1.0; +https://luminavale.com/about/)"
 PICKS = {g["key"]: g["picks"] for g in C.GAMES}
 KNOWN_GAMES = set(PICKS)
+GAME_DAYS = {g["key"]: g["days"] for g in C.GAMES}
+SOURCE_STATUS = {}
 
 
 def log(msg: str) -> None:
@@ -137,10 +139,8 @@ def validate(rows, existing_latest: str):
     if bad_numbers > len(rows) * 0.02:
         return [], "{} rows had malformed numbers".format(bad_numbers)
 
-    latest = max(r["draw_date"] for r in clean)
-    if latest < existing_latest:
-        return [], "source latest date {} is older than local {}".format(latest, existing_latest)
-
+    # HF lagging the local fallback rows is normal intraday; merge() never
+    # deletes, so an older HF batch still refreshes prize/winner fields.
     return clean, None
 
 
@@ -156,8 +156,13 @@ def merge(existing, fresh):
         if old is None:
             index[key] = row
             continue
-        # a later fetch that actually carries a prize or winner count wins
-        if (not old.get("jackpot_php") and row.get("jackpot_php")) or (
+        # a later fetch that actually carries a prize or winner count wins;
+        # an official-source row also corrects a fallback row whose numbers
+        # differ (2026-12-21: lottopcso mirrored 6/55 numbers into 6/42)
+        official = "pcso.gov.ph" in (row.get("source") or "")
+        fallback_old = "pcso.gov.ph" not in (old.get("source") or "")
+        if (official and fallback_old and old.get("numbers") != row.get("numbers")) or (
+            not old.get("jackpot_php") and row.get("jackpot_php")) or (
             not old.get("winners") and row.get("winners")
         ):
             index[key] = row
@@ -206,6 +211,10 @@ def gma_fetch(url: str) -> str:
 
 
 def gma_row(game: str, date: dt.date, time: str, numbers, url: str):
+    days = GAME_DAYS.get(game)
+    if days is not None and date.weekday() not in days:
+        return None  # not a draw day for this game; summary pages mirror
+        # other games' combinations into off-day sections
     picks = PICKS[game]
     if len(numbers) != picks:
         return None
@@ -360,26 +369,26 @@ def lottopcso_rows(date: dt.date):
     rows = []
     # Digit games: "| 3D Lotto | ... | **2:00 PM** | 6-1-7 |" sections.
     for label, key in [("3D Lotto", "swertres"), ("2D Lotto", "ez2")]:
-        section = re.search(re.escape(label) + r"(.{0,600})", text, flags=re.S)
+        section = re.search(re.escape(label) + r"(.{0,1500})", text, flags=re.S)
         if not section:
             continue
         for tag, time in [("2:00 PM", "14:00"), ("5:00 PM", "17:00"), ("9:00 PM", "21:00")]:
-            mm = re.search(re.escape(tag) + r"[^0-9]{0,12}((?:\d{1,2}-){1,2}\d{1,2})", section.group(1))
+            mm = re.search(re.escape(tag) + r"[^0-9]{0,16}((?:\d{1,2}\s*[-\u2013]\s*){1,2}\d{1,2})", section.group(1))
             if mm:
-                row = gma_row(key, date, time, mm.group(1).split("-"), url)
+                row = gma_row(key, date, time, re.split(r"\s*[-\u2013]\s*", mm.group(1)), url)
                 if row:
                     rows.append(row)
     # 9PM games: header, then "Winning Combination | 01-02-..." (lotto) or
     # "9:00 PM | 1-2-3-4" (4D/6D).
     for name, key in LOTTOPCSO_GAMES:
-        section = re.search(re.escape(name) + r"(.{0,400})", text, flags=re.S)
+        section = re.search(re.escape(name) + r"(.{0,1000})", text, flags=re.S)
         if not section:
             continue
         picks = PICKS[key]
-        combo = r"((?:\d{1,2}-){" + str(picks - 1) + r"}\d{1,2})"
-        mm = re.search(r"(?:Winning Combination|9:00 PM)[^0-9]{0,12}" + combo, section.group(1))
+        combo = r"((?:\d{1,2}\s*[-\u2013]\s*){" + str(picks - 1) + r"}\d{1,2})"
+        mm = re.search(r"(?:Winning Combination|9:00 PM|9PM)[^0-9]{0,16}" + combo, section.group(1))
         if mm:
-            row = gma_row(key, date, "21:00", mm.group(1).split("-"), url)
+            row = gma_row(key, date, "21:00", re.split(r"\s*[-\u2013]\s*", mm.group(1)), url)
             if row:
                 rows.append(row)
     return rows
@@ -427,6 +436,8 @@ def main() -> int:
 
     merged, added, touched = existing, 0, 0
     hf_note = None
+    SOURCE_STATUS["hf"] = {"ok": payload is not None,
+                            "bytes": len(payload) if payload else 0}
     if payload is None:
         hf_note = "every HF source failed"
         log("no HF source reachable; trying GMA fallback only")
@@ -436,8 +447,11 @@ def main() -> int:
             clean, reason = validate(fresh, existing_latest)
         except Exception as exc:  # noqa: BLE001
             clean, reason = [], "unparsable source: {}".format(exc)
+        SOURCE_STATUS["hf"]["latest"] = max((r["draw_date"] for r in clean), default=None)
+        SOURCE_STATUS["hf"]["rows"] = len(clean)
         if reason:
             hf_note = reason
+            SOURCE_STATUS["hf"]["rejected"] = reason
             log("HF batch rejected: {} - trying GMA fallback only".format(reason))
         else:
             merged, added, touched = merge(existing, clean)
@@ -447,18 +461,26 @@ def main() -> int:
     gma_added = 0
     today = dt.datetime.now(PHT).date()
     try:
-        fallback = gma_rows(today)
+        gma = gma_rows(today)
+        lotto = []
         for back in range(0, 2):
-            fallback.extend(lottopcso_rows(today - dt.timedelta(days=back)))
+            lotto.extend(lottopcso_rows(today - dt.timedelta(days=back)))
+        SOURCE_STATUS["gma"] = {"rows": len(gma),
+                                "latest": max((r["draw_date"] for r in gma), default=None)}
+        SOURCE_STATUS["lottopcso"] = {"rows": len(lotto),
+                                      "latest": max((r["draw_date"] for r in lotto), default=None)}
+        fallback = gma + lotto
         if fallback:
             merged, gma_added, _ = merge(merged, fallback)
             log("fallbacks: {} rows parsed, +{} new draws".format(len(fallback), gma_added))
     except Exception as exc:  # noqa: BLE001 - fallback must never break the update
+        SOURCE_STATUS["fallback_error"] = str(exc)
         log("fallback failed: {}".format(exc))
 
     if added == 0 and touched == 0 and gma_added == 0:
         write_status("kept_previous", reason=hf_note or "no new draws",
-                     latest=existing_latest, rows=len(existing))
+                     latest=existing_latest, rows=len(existing),
+                     sources=SOURCE_STATUS)
         log("no new draws from any source; keeping previous data")
         return 0
 
@@ -472,6 +494,7 @@ def main() -> int:
         rows=len(merged),
         latest=new_latest,
         previous_latest=existing_latest,
+        sources=SOURCE_STATUS,
     )
     log("merged: +{} HF draws, +{} GMA draws, {} refreshed, {} total, latest {}".format(
         added, gma_added, touched, len(merged), new_latest))

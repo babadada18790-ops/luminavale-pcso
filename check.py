@@ -4,7 +4,7 @@
 Runs entirely against dist/ plus data/draws.csv:
   1. no CJK characters anywhere in the output
   2. every internal link and asset reference resolves
-  3. sitemap URL count matches the number of HTML pages
+  3. sitemap is a deliberate subset (hubs + recent 90 days + winners)
   4. every page has one canonical, one en-PH hreflang, title <= 60 chars, description <= 160
   5. all JSON-LD blocks parse
   6. the numbers shown on the key result pages match the CSV
@@ -157,8 +157,12 @@ def main():
     sitemap = (DIST / "sitemap.xml").read_text(encoding="utf-8")
     locs = re.findall(r"<loc>([^<]+)</loc>", sitemap)
     page_count = len([p for p in pages if p.name != "404.html"])
-    if len(locs) != page_count:
-        fail("sitemap has {} urls but {} pages".format(len(locs), page_count))
+    if not (200 <= len(locs) <= page_count):
+        fail("sitemap has {} urls, expected a 200..{} subset".format(len(locs), page_count))
+    for hub in ("/", "/pcso-lotto-results-today/", "/winners/", "/jackpot/",
+                "/lotto-statistics/", "/hot-cold-numbers/", "/lotto-ticket-checker/"):
+        if "https://luminavale.com" + hub not in locs:
+            fail("sitemap missing hub " + hub)
     for loc in locs:
         if not loc.startswith(BASE_URL):
             fail("sitemap url outside domain: " + loc)

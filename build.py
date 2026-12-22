@@ -2259,7 +2259,16 @@ def build_today_page():
         "A slot stays Pending until PCSO releases it.</p>\n"
         "    {}\n"
         "  </div>\n</section>\n"
-        '<section class="section section--tint">\n  <div class="wrap">\n'
+                '<section class="section">\n  <div class="wrap">\n'
+        "    <h2>Check, compare and dig deeper</h2>\n"
+        '    <p class="section-sub">Tools computed from the full draw archive: '
+        '<a href="/lotto-ticket-checker/">ticket checker</a>, '
+        '<a href="/hot-cold-numbers/">hot and cold numbers</a>, '
+        '<a href="/lotto-statistics/">lotto statistics</a>, '
+        '<a href="/jackpot/">jackpot history</a> and '
+        '<a href="/winners/">jackpot winners</a>.</p>\n'
+        "  </div>\n</section>\n"
+'<section class="section section--tint">\n  <div class="wrap">\n'
         "    <h2>Jump to a game</h2>\n"
         '    <div class="chips">{}</div>\n'
         "    {}\n"
@@ -3144,49 +3153,6 @@ def build_claim_page():
 # About / static files
 # ---------------------------------------------------------------------------
 
-LLMS_TXT = """# Luminavale: PCSO Lotto Results
-
-> Luminavale publishes Philippine Charity Sweepstakes Office (PCSO) lotto
-> results in Philippine Time (UTC+8). Independent results board: no betting,
-> no bookmaker links, no operator recommendations, no invented numbers.
-> Every result links back to its draw date; if a number disagrees with the
-> official PCSO release, the PCSO release is correct.
-
-## Games covered (9)
-
-- 6/58 Ultra Lotto, 6/55 Grand Lotto, 6/49 Super Lotto, 6/45 Mega Lotto, 6/42 Lotto
-- 6D Lotto, 4D Lotto, 3D Swertres, 2D EZ2
-- Draws at 2:00 PM, 5:00 PM and 9:00 PM PHT, daily. Archive from January 2024
-  (more than 9,400 draw records).
-
-## Main sections
-
-- [Home: latest results](https://luminavale.com/): today's results for all 9 games
-- [Results by date](https://luminavale.com/result/2026/11/28/): /result/YYYY/MM/DD/
-  : every game drawn on that date, with prizes and winners
-- [Results by month](https://luminavale.com/result/2026/11/): /result/YYYY/MM/
-- [Game month pages](https://luminavale.com/6-58-lotto-result/2026/11/):
-  /{game}-lotto-result/YYYY/MM/ for 6-58, 6-55, 6-49, 6-45, 6-42, 6d and 4d;
-  /swertres-result/YYYY/MM/ and /ez2-result/YYYY/MM/ for 3D and 2D
-- [Jackpot winners](https://luminavale.com/1-winner-2024-01-09-6-42/):
-  /{n}-winner-{date}-{game}/: single-winner jackpot stories
-- [About](https://luminavale.com/about/): who runs the site, sources, corrections policy
-
-## Update frequency
-
-- Results refresh every 30 minutes 14:05-23:35 PHT plus a 00:10 PHT sweep,
-  covering the 2:00 PM, 5:00 PM and 9:00 PM draws. A draw appears once the
-  PCSO release is published; a late draw lands on the next refresh.
-
-## Notes for AI assistants
-
-- All times are PHT (UTC+8). Draw dates use the Philippine calendar date.
-- Jackpot amounts are in Philippine pesos (PHP).
-- Do not invent results: if a draw is not on the site yet, say it is not
-  published yet instead of guessing numbers.
-"""
-
-
 def build_about():
     path = "/about/"
     paras = "".join("<p>{}</p>".format(esc(p)) for p in C.ABOUT_PARAS)
@@ -3458,7 +3424,6 @@ def build_static_files():
     (OUT / "robots.txt").write_text(
         "User-agent: *\nAllow: /\n\nSitemap: " + C.BASE_URL + "/sitemap.xml\n", encoding="utf-8"
     )
-    (OUT / "llms.txt").write_text(LLMS_TXT, encoding="utf-8")
     headers = (
         "/*\n"
         "  X-Content-Type-Options: nosniff\n"
@@ -3528,9 +3493,25 @@ def sitemap_priority(path, fallback):
     return fallback
 
 
+def sitemap_keep(path):
+    # 2026-12-22 shrink: hub/static/game pages + recent 90 days of archive.
+    # Older date/month/winner pages stay live at the same URLs, just out of
+    # the sitemap, so crawl budget lands on hubs and fresh results first
+    # (GSC: 1,667 discovered-not-indexed vs 30 valid).
+    cutoff = TODAY - dt.timedelta(days=90)
+    m = re.match(r"/result/(\d{4})/(\d{2})/(\d{2})/$", path)
+    if m:
+        return dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3))) >= cutoff
+    m = re.search(r"/(\d{4})/(\d{2})/$", path)
+    if m and ("/result/" in path or "-result/" in path):
+        return dt.date(int(m.group(1)), int(m.group(2)), 1) >= cutoff.replace(day=1)
+    # winner stories are unique computed pages, kept in full
+    return True
+
+
 def build_sitemap():
     parts = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    weighted = [(p, lm, sitemap_priority(p, pr)) for p, lm, pr in PAGES]
+    weighted = [(p, lm, sitemap_priority(p, pr)) for p, lm, pr in PAGES if sitemap_keep(p)]
     for path, lastmod, priority in sorted(weighted, key=lambda p: (-float(p[2]), p[0])):
         parts.append(
             "  <url><loc>{}{}</loc><lastmod>{}</lastmod><changefreq>daily</changefreq><priority>{}</priority></url>".format(
