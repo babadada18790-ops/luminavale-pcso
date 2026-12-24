@@ -202,6 +202,8 @@ def build_jackpot(ctx):
         ),
         _top(ctx),
     ]
+    if ctx["christmas_658_active"]():
+        parts.append(_section(ctx["christmas_658_notice"](link=True)))
     faq_stats = []
     for i, key in enumerate(LOTTO_KEYS):
         g = C.GAME_BY_KEY[key]
@@ -280,6 +282,8 @@ def build_jackpot(ctx):
                 "{} has gone {} draws since its last jackpot win on {}.".format(
                     g_r["name"], since_r, ctx["short_date"](lw_r)),
             ))
+    if ctx["christmas_658_active"]():
+        faq_pairs = [ctx["CHRISTMAS_658_FAQ"]] + faq_pairs
     parts.append(_faq(ctx, faq_pairs))
     _write(
         ctx,

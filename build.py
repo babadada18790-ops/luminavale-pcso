@@ -32,6 +32,40 @@ OUT = ROOT / "dist"
 PHT = dt.timezone(dt.timedelta(hours=8))
 NOW = dt.datetime.now(PHT)
 TODAY = NOW.date()
+
+# PCSO Paskong Pakabog 2026 (verified via PNA/PCSO release 2026-12-22):
+# Christmas Day Ultra Lotto 6/58 jackpot one-off raised to PHP500M.
+# Date-gated: renders only through the draw day (PHT); from 2026-12-26
+# builds omit it automatically, no manual removal needed.
+CHRISTMAS_658_DATE = dt.date(2026, 12, 25)
+CHRISTMAS_658_TEXT = (
+    "Next draw: Friday, December 25, 2026, 9:00 PM PHT. Under PCSO's "
+    "2026 Paskong Pakabog promo, the Christmas Day Ultra Lotto 6/58 "
+    "jackpot is set at \u20b1500 million \u2014 raised from the usual "
+    "\u20b175 million starting jackpot after the \u20b1788.6 million "
+    "prize was won on December 22 (15-43-06-12-36-18)."
+)
+CHRISTMAS_658_FAQ = (
+    "How much is the Ultra Lotto jackpot on Christmas Day 2026?",
+    "\u20b1500 million, a one-time Paskong Pakabog boost announced by "
+    "PCSO; a play still costs \u20b125 and odds are unchanged "
+    "(1 in 40,475,358).",
+)
+
+
+def christmas_658_active():
+    return TODAY <= CHRISTMAS_658_DATE
+
+
+def christmas_658_notice(link=False):
+    if not christmas_658_active():
+        return ""
+    tail = ' <a href="/6-58-lotto-result/">Ultra Lotto 6/58 result</a>' if link else ""
+    return (
+        '<p class="lede"><strong>Christmas Day jackpot: \u20b1500 million.</strong> '
+        + html.escape(CHRISTMAS_658_TEXT) + tail + "</p>\n"
+    )
+
 # One version hash per asset file: styles.css edits used to leave app.js cached
 # (and vice versa) because both URLs shared a single styles.css hash.
 ASSET_CSS_VER = hashlib.md5((ROOT / "assets" / "styles.css").read_bytes()).hexdigest()[:8]
@@ -963,6 +997,8 @@ def build_home():
         )
 
     faq_pairs = C.HOME_FAQ + C.HOME_FAQ_EXTRA
+    if christmas_658_active():
+        faq_pairs = [CHRISTMAS_658_FAQ] + faq_pairs
     faq_html = "".join(
         '<details class="faq-item"><summary>{}</summary><p>{}</p></details>'.format(esc(q), esc(a))
         for q, a in faq_pairs
@@ -1120,7 +1156,8 @@ def build_home():
         "Swertres (3D), EZ2 (2D) and the six-number Lotto games, with winning "
         "combinations, announced prizes and winner counts, in Philippine time.</p>\n"
         '    <p class="lede"><strong>' + esc(hero_conclusion) + "</strong></p>\n"
-        '    <div class="hero-bar">\n'
+        + christmas_658_notice(link=True)
+        + '    <div class="hero-bar">\n'
         '      <div class="hero-date">\n'
         '        <span class="hero-date-label">Today</span>\n'
         "        <strong>" + long_date(TODAY) + "</strong>\n"
@@ -1439,6 +1476,7 @@ def build_game_result(g):
         "    {}\n"
         '    <div class="meta-strip">{}</div>\n'
         '    <p class="next-line">{}</p>\n'
+        "    {}\n"
         "  </div>\n</section>\n\n"
         '<section class="section">\n  <div class="wrap">\n'
         "    <h2>{}</h2>\n"
@@ -1468,6 +1506,7 @@ def build_game_result(g):
         updated_line(latest["stamp"]),
         "".join(stat_blocks),
         next_line,
+        christmas_658_notice() if g["key"] == "6-58" else "",
         heading,
         panels,
         prize_alias,
@@ -1494,6 +1533,16 @@ def build_game_result(g):
             '    <div class="faq">{}</div>\n'
             "  </div>\n</section>"
         ).format(faq_items)
+
+    if g["key"] == "6-58" and christmas_658_active():
+        q, a = CHRISTMAS_658_FAQ
+        body += (
+            '\n\n<section class="section section--tint">\n  <div class="wrap">\n'
+            "    <h2>Ultra Lotto 6/58 Christmas Day jackpot</h2>\n"
+            '    <div class="faq"><details class="faq-item"><summary>{}</summary>'
+            "<p>{}</p></details></div>\n"
+            "  </div>\n</section>"
+        ).format(esc(q), esc(a))
 
     # Per-game monthly archive. The block links every month page and each month
     # page links back here, so the archive is crawlable from both directions.
@@ -2284,6 +2333,15 @@ def build_today_page():
         "".join('<a class="chip" href="/{}-result/">{}</a>'.format(g["base"], esc(g["short"])) for g in C.GAMES),
         share_bar(C.BASE_URL + path, "PCSO lotto results today: " + short_date(TODAY)),
     )
+    if christmas_658_active():
+        banner = (
+            '<section class="section">\n  <div class="wrap">\n    '
+            + christmas_658_notice(link=True)
+            + "  </div>\n</section>\n"
+        )
+        marker = '<section class="section">\n  <div class="wrap">\n    <div class="panel-grid">'
+        assert marker in body
+        body = body.replace(marker, banner + marker, 1)
     write_page(
         path,
         shell(
