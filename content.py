@@ -751,7 +751,7 @@ PRIZE_TABLE_NOTE = (
 # ---------------------------------------------------------------------------
 
 CLAIM_INTRO = (
-    "If a ticket matches the winning combination, the claim itself is a paperwork job. The rules below "
+    "If a ticket matches the winning combination, the claim itself is a paperwork job: small prizes are claimed at outlets, bigger ones at PCSO branches within 1 year. The rules below "
     "are the ones PCSO publishes; where a threshold or a fee can change, this page says so instead of "
     "guessing a number."
 )

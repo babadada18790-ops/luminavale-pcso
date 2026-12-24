@@ -196,7 +196,7 @@ def build_jackpot(ctx):
     parts = [
         _head(
             "PCSO Jackpot History and Trend",
-            "The latest announced jackpot for each six-number game, how long it "
+            "The latest announced jackpot for each of the 5 six-number games (6/58, 6/55, 6/49, 6/45, 6/42), how long it "
             "has been rolling over, and the recent jackpot path. Amounts are the "
             "announced figures carried in the official draw record.",
         ),

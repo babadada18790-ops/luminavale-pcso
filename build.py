@@ -655,6 +655,42 @@ def shell(path, title, desc, body, schemas=None, crumbs=None, og_type="website",
             + json.dumps(webpage_schema(path, dates[0], dates[1]), ensure_ascii=False, separators=(",", ":"))
             + "</script>"
         )
+    elif path != "/404.html":
+        # Evergreen pages show a visible "Last updated" line (geo_fallback,
+        # latest draw date); carry the same dateModified in schema so the
+        # machine-readable and visible timestamps agree (2026-12-25 audit:
+        # 44/397 pages had no dateModified).
+        blocks.append(
+            '<script type="application/ld+json">'
+            + json.dumps(webpage_schema(path, LATEST_DATE.isoformat(),
+                                        LATEST_DATE.isoformat()),
+                         ensure_ascii=False, separators=(",", ":"))
+            + "</script>"
+        )
+    if path != "/404.html":
+        # Entity layer on every page (2026-12-25 audit: Organization on
+        # only 297/397). No sameAs: the site has no official social
+        # profiles to point at (share links are not profiles).
+        blocks.append(
+            '<script type="application/ld+json">'
+            + json.dumps({
+                "@context": "https://schema.org",
+                "@graph": [
+                    {"@type": "Organization", "@id": C.BASE_URL + "/#organization",
+                     "name": C.SITE_NAME, "url": C.BASE_URL + "/",
+                     "logo": {"@type": "ImageObject",
+                              "url": C.BASE_URL + "/assets/og-image.png",
+                              "width": 1200, "height": 630},
+                     "description": "Independent PCSO lotto results page: "
+                                    "Swertres, EZ2 and six-number Lotto "
+                                    "results in Philippine time."},
+                    {"@type": "WebSite", "@id": C.BASE_URL + "/#website",
+                     "name": C.SITE_NAME, "url": C.BASE_URL + "/",
+                     "inLanguage": "en-PH",
+                     "publisher": {"@id": C.BASE_URL + "/#organization"}},
+                ]}, ensure_ascii=False, separators=(",", ":"))
+            + "</script>"
+        )
     jsonld = "\n".join(blocks)
     og_updated = (
         '<meta property="og:updated_time" content="' + esc(dates[1]) + '">\n' if dates else ""
@@ -997,7 +1033,31 @@ def build_home():
             + " (Philippine Time)."
         )
 
-    faq_pairs = C.HOME_FAQ + C.HOME_FAQ_EXTRA
+    # Real GSC query alignment (2026-12-25 audit): "swertres result
+    # today" is the top query (37 imp/28d, pos 7.3 last 7d) landing on
+    # the homepage, whose FAQ never asked it. Computed from the same
+    # released_today rows as the hero conclusion.
+    sw_today = [(t, m) for g, t, m in released_today if g["key"] == "swertres"]
+    if sw_today:
+        sw_answer = (
+            "The Swertres result today, {} (Philippine Time), is: ".format(long_date(TODAY))
+            + "; ".join("{} at {}".format("-".join(m["numbers"]), fmt_time(t))
+                        for t, m in sw_today)
+            + ". Swertres is drawn at 2:00 PM, 5:00 PM and 9:00 PM PHT; "
+              "slots not listed have not been released yet."
+        )
+    else:
+        sw_rows = BY_GAME.get("swertres", [])
+        sw_last = sw_rows[-1] if sw_rows else None
+        sw_answer = (
+            "No Swertres draw for today, {}, has been released yet. "
+            "Swertres is drawn at 2:00 PM, 5:00 PM and 9:00 PM Philippine "
+            "Time.".format(long_date(TODAY))
+            + (" The latest released Swertres result is {} on {} at {} PHT.".format(
+                "-".join(sw_last["numbers"]), short_date(sw_last["date"]),
+                fmt_time(sw_last["time"])) if sw_last else "")
+        )
+    faq_pairs = [("What is the Swertres result today?", sw_answer)] + C.HOME_FAQ + C.HOME_FAQ_EXTRA
     if christmas_658_active():
         faq_pairs = [CHRISTMAS_658_FAQ] + faq_pairs
     faq_html = "".join(
@@ -1328,10 +1388,14 @@ def build_game_result(g):
         return
     base = "/" + g["base"] + "-result/"
     alias = C.GAME_ALIASES.get(g["key"])
-    alias_html = (
-        '<p class="alias-line">Also known as {}.</p>'.format(esc(alias)) if alias else ""
-    )
     latest = rows[-1]
+    alias_html = (
+        '<p class="alias-line">Also known as {}. Latest result: {} on {} '
+        'at {} PHT.</p>'.format(
+            esc(alias), "-".join(latest["numbers"]),
+            short_date(latest["date"]), fmt_time(latest["time"]))
+        if alias else ""
+    )
     latest_day = latest["date"]
     day_rows = sorted([r for r in rows if r["date"] == latest_day], key=lambda r: r["time"])
     panels = "".join(result_panel(g, r, big=(r is day_rows[-1])) for r in day_rows)
@@ -1491,8 +1555,8 @@ def build_game_result(g):
         "      {}\n"
         "    </div>\n"
         '    <aside class="side">\n'
-        '      <div class="side-box"><h3>Draw schedule</h3><ul class="schedule-list">{}</ul></div>\n'
-        '      <div class="side-box"><h3>About {}</h3><p>{}</p></div>\n'
+        '      <div class="side-box"><h2>Draw schedule</h2><ul class="schedule-list">{}</ul></div>\n'
+        '      <div class="side-box"><h2>About {}</h2><p>{}</p></div>\n'
         "    </aside>\n"
         "  </div>\n</section>\n\n"
         "{}"
@@ -1713,7 +1777,7 @@ def build_game_schedule(g):
         "      <p>All times on this page are Philippine time. From another time zone, convert from UTC+8: "
         "the 9:00 PM draw is 13:00 UTC.</p>\n"
         "    </div>\n"
-        '    <aside class="side"><div class="side-box"><h3>At a glance</h3>\n'
+        '    <aside class="side"><div class="side-box"><h2>At a glance</h2>\n'
         '      <ul class="fact-list">'
         "<li><span>Game</span><span>{}</span></li>"
         "<li><span>Numbers</span><span>{} from {}</span></li>"
@@ -1871,7 +1935,7 @@ def build_game_prize(g):
         "ticket, or the official PCSO prize matrix, are the authority when they differ from anything "
         "written here.</p>\n"
         "    </div>\n"
-        '    <aside class="side"><div class="side-box"><h3>Claiming</h3>\n'
+        '    <aside class="side"><div class="side-box"><h2>Claiming</h2>\n'
         "      <p>Prizes are claimed at PCSO branches or authorised outlets within one year from the draw "
         "date. Bring the winning ticket; a damaged or unreadable ticket can be refused.</p>\n"
         '      <a class="btn" href="/{}-result/">See the latest result</a>\n'
@@ -1927,13 +1991,13 @@ def build_game_howto(g):
         "      <p>{}</p>\n      {}\n"
         "    </div>\n"
         '    <aside class="side">\n'
-        '      <div class="side-box"><h3>Quick facts</h3><ul class="fact-list">'
+        '      <div class="side-box"><h2>Quick facts</h2><ul class="fact-list">'
         "<li><span>Numbers per play</span><span>{}</span></li>"
         "<li><span>Number range</span><span>{}</span></li>"
         "<li><span>Draw days</span><span>{}</span></li>"
         "<li><span>Draw time</span><span>{} PHT</span></li>"
         "      </ul></div>\n"
-        '      <div class="side-box"><h3>Play responsibly</h3>\n'
+        '      <div class="side-box"><h2>Play responsibly</h2>\n'
         "        <p>Lottery games are games of chance. Every combination has the same probability in a "
         "given draw, and past results do not change the odds. Set a limit before you play.</p>\n"
         "      </div>\n"
@@ -2131,11 +2195,11 @@ def build_session_pages():
                 "      {}\n"
                 "    </div>\n"
                 '    <aside class="side">\n'
-                '      <div class="side-box"><h3>Other {} draws</h3><div class="chips">{}</div></div>\n'
-                '      <div class="side-box"><h3>Full game page</h3><p>All three draws for the day, '
+                '      <div class="side-box"><h2>Other {} draws</h2><div class="chips">{}</div></div>\n'
+                '      <div class="side-box"><h2>Full game page</h2><p>All three draws for the day, '
                 "the prize table and the draw schedule are on the {} result page.</p>"
                 '<a class="btn" href="{}">All {} results</a></div>\n'
-                '      <div class="side-box"><h3>Digit frequency</h3><p>Counts from the last {} draws '
+                '      <div class="side-box"><h2>Digit frequency</h2><p>Counts from the last {} draws '
                 "in this slot. A past count is not a forecast.</p>{}</div>\n"
                 "    </aside>\n"
                 "  </div>\n</section>\n"
@@ -2294,7 +2358,7 @@ def build_today_page():
     )
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
-        "    <h1>PCSO Lotto Results Today</h1>\n"
+        "    <h1>PCSO Lotto Results Today: All Games, All Draws</h1>\n"
         '    <p class="lede">Every PCSO draw for {} in Philippine time: Swertres, EZ2, 6/58, 6/55, 6/49, '
         "6/45, 6/42, 6D and 4D.</p>\n"
         "    {}\n"
@@ -2994,7 +3058,7 @@ def build_hearing_page():
     body = (
         '<section class="page-head page-head--warn">\n  <div class="wrap">\n'
         "    <h1>Swertres Hearing Today</h1>\n"
-        '    <p class="lede">&ldquo;Hearing&rdquo; is the local word for numbers players pass around before a '
+        '    <p class="lede">&ldquo;Hearing&rdquo; is the local word for numbers players pass around before the 2PM, 5PM and 9PM '
         "draw. These are <strong>not</strong> official results and they are <strong>not</strong> a forecast. "
         "Below is a plain statistical summary of recent draws, plus two sample combinations built from "
         "it.</p>\n"
@@ -3158,18 +3222,18 @@ def build_claim_page():
         '      <div class="warn-box"><strong>Scam check.</strong> ' + C.CLAIM_WARN + "</div>\n"
         "    </div>\n"
         '    <aside class="side">\n'
-        '      <div class="side-box"><h3>The short version</h3><ul class="fact-list">'
+        '      <div class="side-box"><h2>The short version</h2><ul class="fact-list">'
         "<li><span>Deadline</span><span>1 year from draw date</span></li>"
         "<li><span>What to bring</span><span>Ticket + valid ID</span></li>"
         "<li><span>Sign the ticket</span><span>Yes, on the back</span></li>"
         "<li><span>Tax on larger prizes</span><span>20% final tax</span></li>"
         "<li><span>Lost ticket</span><span>Cannot be claimed</span></li>"
         "      </ul></div>\n"
-        '      <div class="side-box"><h3>Official source</h3><p>PCSO sets the claiming rules and the '
+        '      <div class="side-box"><h2>Official source</h2><p>PCSO sets the claiming rules and the '
         "prize matrix. Where this page and PCSO differ, PCSO is correct.</p>"
         '<a class="btn" href="https://www.pcso.gov.ph/" rel="noopener nofollow" target="_blank">'
         "pcso.gov.ph</a></div>\n"
-        '      <div class="side-box"><h3>Check your numbers</h3><p>Compare the combination, the draw '
+        '      <div class="side-box"><h2>Check your numbers</h2><p>Compare the combination, the draw '
         "date and the draw time printed on the ticket.</p>"
         '<a class="btn btn--ghost" href="/pcso-lotto-results-today/">Results today</a></div>\n'
         "    </aside>\n"
@@ -3225,20 +3289,20 @@ def build_about():
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
         "    <h1>About Luminavale</h1>\n"
-        '    <p class="lede">An independent PCSO lotto results page: no betting links, no operator '
+        '    <p class="lede">An independent PCSO lotto results page covering 9 PCSO games: no betting links, no operator '
         "recommendations, no invented numbers.</p>\n"
         "  </div>\n</section>\n"
         '<section class="section">\n  <div class="wrap two-col">\n'
         '    <div class="prose">{}</div>\n'
         '    <aside class="side">\n'
-        '      <div class="side-box"><h3>What we publish</h3><ul class="fact-list">'
+        '      <div class="side-box"><h2>What we publish</h2><ul class="fact-list">'
         "<li><span>Games</span><span>9 PCSO games</span></li>"
         "<li><span>Draw dates</span><span>{:,}</span></li>"
         "<li><span>Draw records</span><span>{:,}</span></li>"
         "<li><span>Time zone</span><span>PHT (UTC+8)</span></li>"
         "<li><span>Currency</span><span>Philippine peso</span></li>"
         "      </ul></div>\n"
-        '      <div class="side-box"><h3>Corrections</h3>\n'
+        '      <div class="side-box"><h2>Corrections</h2>\n'
         "        <p>If a number on this site disagrees with the official PCSO release, the PCSO release "
         "is correct and the page will be fixed. Every result links back to the draw date it came "
         "from.</p>\n"
@@ -3310,7 +3374,7 @@ def build_methodology():
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
         "    <h1>Methodology: How Luminavale Publishes PCSO Results</h1>\n"
-        '    <p class="lede">Where the numbers come from, how each draw is checked before it '
+        '    <p class="lede">Where the numbers for 9 PCSO games come from, how each of the 3 daily draw slots is checked before it '
         "is published, and what this site never publishes.</p>\n"
         "  </div>\n</section>\n"
         '<section class="section">\n  <div class="wrap">\n'
@@ -3378,7 +3442,7 @@ def build_data_sources():
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
         "    <h1>PCSO Results Data Sources</h1>\n"
-        '    <p class="lede">Where every number on Luminavale comes from, and what each source '
+        '    <p class="lede">Where every number for the 9 PCSO games on Luminavale comes from, and what each source '
         "provides.</p>\n"
         "  </div>\n</section>\n"
         '<section class="section">\n  <div class="wrap">\n'
@@ -3410,7 +3474,7 @@ def build_author():
     body = (
         '<section class="page-head">\n  <div class="wrap">\n'
         "    <h1>Katrina Reyes</h1>\n"
-        '    <p class="lede">Editor of Luminavale, the independent PCSO lotto results page.</p>\n'
+        '    <p class="lede">Editor of Luminavale, the independent PCSO lotto results page covering 9 games drawn up to 3 times a day.</p>\n'
         "  </div>\n</section>\n"
         '<section class="section">\n  <div class="wrap two-col">\n'
         '    <div class="prose">\n'
@@ -3427,13 +3491,13 @@ def build_author():
         'every figure are listed on the <a href="/data-sources/">data sources</a> page.</p>\n'
         "    </div>\n"
         '    <aside class="side">\n'
-        '      <div class="side-box"><h3>Role</h3><ul class="fact-list">'
+        '      <div class="side-box"><h2>Role</h2><ul class="fact-list">'
         "<li><span>Role</span><span>Editor</span></li>"
         "<li><span>Site</span><span>Luminavale</span></li>"
         "<li><span>Coverage</span><span>9 PCSO games</span></li>"
         "<li><span>Language</span><span>English</span></li>"
         "      </ul></div>\n"
-        '      <div class="side-box"><h3>Pages</h3>\n'
+        '      <div class="side-box"><h2>Pages</h2>\n'
         '        <p><a href="/about/">About Luminavale</a><br>'
         '        <a href="/methodology/">Methodology</a><br>'
         '        <a href="/data-sources/">Data sources</a></p>\n'
@@ -3487,7 +3551,10 @@ def build_static_files():
         "/*\n"
         "  X-Content-Type-Options: nosniff\n"
         "  Referrer-Policy: strict-origin-when-cross-origin\n"
-        "  X-Frame-Options: SAMEORIGIN\n\n"
+        "  X-Frame-Options: SAMEORIGIN\n"
+        "  Strict-Transport-Security: max-age=31536000; includeSubDomains\n"
+        "  Permissions-Policy: camera=(), microphone=(), geolocation=()\n"
+        "  Cross-Origin-Opener-Policy: same-origin\n\n"
         "/assets/*\n"
         "  Cache-Control: public, max-age=31536000, immutable\n\n"
         "/*.html\n"
@@ -3732,9 +3799,9 @@ def build_slot_aggregate(slug):
         '      <div class="prose-block">{}</div>\n'
         "    </div>\n"
         '    <aside class="side">\n'
-        '      <div class="side-box"><h3>Slot pages</h3><div class="chips">{}</div></div>\n'
-        '      <div class="side-box"><h3>Individual games</h3><div class="chips">{}</div></div>\n'
-        '      <div class="side-box"><h3>Other slots</h3><div class="chips">{}</div></div>\n'
+        '      <div class="side-box"><h2>Slot pages</h2><div class="chips">{}</div></div>\n'
+        '      <div class="side-box"><h2>Individual games</h2><div class="chips">{}</div></div>\n'
+        '      <div class="side-box"><h2>Other slots</h2><div class="chips">{}</div></div>\n'
         "    </aside>\n"
         "  </div>\n</section>\n"
         '<section class="section">\n  <div class="wrap">\n'
@@ -3879,11 +3946,11 @@ def build_by_date_hub():
         '      <div class="prose-block">{}</div>\n'
         "    </div>\n"
         '    <aside class="side">\n'
-        '      <div class="side-box"><h3>Other archive views</h3>'
+        '      <div class="side-box"><h2>Other archive views</h2>'
         '<div class="chips"><a class="chip" href="/result/">Compact month index</a>'
         '<a class="chip chip--ghost" href="/pcso-lotto-results-today/">Today</a>'
         '<a class="chip chip--ghost" href="/9pm-lotto-result-today/">9PM results</a></div></div>\n'
-        '      <div class="side-box"><h3>Latest released draw</h3>'
+        '      <div class="side-box"><h2>Latest released draw</h2>'
         "<p><strong>{}</strong>: {} results on file that day.</p>"
         '<a class="btn" href="{}">Open {}</a></div>\n'
         "    </aside>\n"
@@ -4127,11 +4194,11 @@ def build_game_history(key):
         '      <p class="muted">{}</p>\n'
         "    </div>\n"
         '    <aside class="side">\n'
-        '      <div class="side-box"><h3>Draw schedule</h3><ul class="fact-list">'
+        '      <div class="side-box"><h2>Draw schedule</h2><ul class="fact-list">'
         '<li><span>Draw days</span><span>{}</span></li>'
         '<li><span>Draw time</span><span>{}</span></li>'
         '<li><span>Prize</span><span>{}</span></li></ul></div>\n'
-        '      <div class="side-box"><h3>Latest result</h3>'
+        '      <div class="side-box"><h2>Latest result</h2>'
         "<p><strong>{}</strong>: {}</p>"
         '<a class="btn" href="/{}-result/">{} result today</a></div>\n'
         "    </aside>\n"
@@ -4211,7 +4278,7 @@ def build_hearing_hub():
     copy = C.HEARING_HUB
     path = copy["path"]
     cards = (
-        '<article class="next-box"><h3>Swertres hearing today</h3>'
+        '<article class="next-box"><h2>Swertres hearing today</h2>'
         "<p>Three-digit frequency from recent Swertres draws, plus two sample combinations built from "
         "the most and least frequent digits. Labeled unofficial throughout.</p>"
         '<a class="btn" href="/swertres-hearing-today/">Open Swertres hearing</a></article>'
@@ -4260,11 +4327,11 @@ def build_hearing_hub():
         '      <div class="prose-block">{}</div>\n'
         "    </div>\n"
         '    <aside class="side">\n'
-        '      <div class="side-box"><h3>Draw times</h3><ul class="fact-list">'
+        '      <div class="side-box"><h2>Draw times</h2><ul class="fact-list">'
         "<li><span>Swertres</span><span>2PM, 5PM, 9PM daily</span></li>"
         "<li><span>EZ2</span><span>2PM, 5PM, 9PM daily</span></li>"
         "<li><span>Lotto games</span><span>9PM on scheduled days</span></li></ul></div>\n"
-        '      <div class="side-box"><h3>Official results</h3>'
+        '      <div class="side-box"><h2>Official results</h2>'
         '<div class="chips"><a class="chip" href="/pcso-lotto-results-today/">Today</a>'
         '<a class="chip" href="/9pm-lotto-result-today/">9PM</a>'
         '<a class="chip chip--ghost" href="/result/">Archive</a></div></div>\n'
