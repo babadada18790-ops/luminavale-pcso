@@ -690,6 +690,7 @@ def shell(path, title, desc, body, schemas=None, crumbs=None, og_type="website",
         '<meta name="twitter:description" content="' + esc(desc) + '">\n'
         '<meta name="theme-color" content="#0b5b57">\n'
         '<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">\n'
+        '<link rel="icon" type="image/x-icon" sizes="48x48" href="/favicon.ico">\n'
         '<link rel="preconnect" href="https://fonts.googleapis.com">\n'
         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@600&display=swap">\n'
