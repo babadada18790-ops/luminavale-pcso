@@ -307,8 +307,11 @@ def main():
     if hist.is_file():
         text = hist.read_text(encoding="utf-8")
         linked = set(re.findall(r'href="(/result/\d{4}/\d{2}/\d{2}/)"', text))
-        if len(linked) != len(dates):
-            fail("swertres history links {} dates, expected {}".format(len(linked), len(dates)))
+        # Swertres days only, not every archive date: the first draw merged
+        # on a new day can be another game before Swertres is drawn.
+        expected = len({row["draw_date"] for row in draw_rows if row["game"] == "swertres"})
+        if len(linked) != expected:
+            fail("swertres history links {} dates, expected {}".format(len(linked), expected))
     if hist649.is_file():
         text = hist649.read_text(encoding="utf-8")
         linked = set(re.findall(r'href="(/result/\d{4}/\d{2}/\d{2}/)"', text))
