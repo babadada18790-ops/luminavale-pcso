@@ -358,6 +358,9 @@ def footer():
         "      <ul>\n"
         '        <li><a href="/pcso-lotto-results-today/">PCSO lotto results today</a></li>\n'
         '        <li><a href="/2pm-lotto-result-today/">PCSO midday result (2PM)</a></li>\n'
+        '        <li><a href="/5pm-lotto-result-today/">PCSO 5PM lotto result today</a></li>\n'
+        '        <li><a href="/9pm-lotto-result-today/">PCSO 9PM lotto result today</a></li>\n'
+        '        <li><a href="/swertres-result-history/">Swertres result history</a></li>\n'
         '        <li><a href="/pcso-lotto-results-yesterday/">Results yesterday</a></li>\n'
         '        <li><a href="/swertres-hearing-today/">Swertres hearing</a></li>\n'
         '        <li><a href="/ez2-hearing-today/">EZ2 hearing</a></li>\n'
@@ -735,8 +738,36 @@ def shell(path, title, desc, body, schemas=None, crumbs=None, og_type="website",
         + "\n</head>\n<body>\n"
         '<a class="skip" href="#main">Skip to results</a>\n'
     )
+    # Contextual draw-hub links (2026-12-25 inlink audit: homepage had
+    # 0 body source pages, /5pm/ 7 and /9pm/ 16 total vs /2pm/ 395 --
+    # footer-only. Varied anchors, self-link excluded.)
+    _hubs = [
+        ("/", ["today's PCSO lotto results", "Swertres and PCSO results today",
+               "the latest PCSO draws"]),
+        ("/pcso-lotto-results-today/",
+         ["all PCSO lotto results today", "every game and draw today",
+          "the full results board for today"]),
+        ("/5pm-lotto-result-today/",
+         ["the 5PM lotto draw results", "5PM Swertres and EZ2 results",
+          "today's 5PM PCSO draws"]),
+        ("/9pm-lotto-result-today/",
+         ["the 9PM lotto results", "9PM Swertres and EZ2 results",
+          "tonight's 9PM PCSO draws"]),
+    ]
+    _variant = sum(path.encode()) % 3
+    _links = [
+        '<a href="{}">{}</a>'.format(href, labels[_variant])
+        for href, labels in _hubs if href != path
+    ]
+    _hub_block = (
+        '\n<div class="wrap"><section aria-label="Draw hubs">'
+        "<p>Checking another draw? See " + ", ".join(_links[:-1])
+        + " and " + _links[-1] + ", all in Philippine time.</p>"
+        "</section></div>\n"
+    ) if path != "/404.html" else ""
     tail = (
-        "\n</main>\n"
+        _hub_block
+        + "\n</main>\n"
         + footer()
         + '\n<script src="/assets/app.js?v=' + ASSET_JS_VER + '" defer></script>\n'
         "</body>\n</html>\n"
