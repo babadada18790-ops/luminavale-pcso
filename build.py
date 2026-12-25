@@ -67,6 +67,15 @@ def christmas_658_notice(link=False):
         + html.escape(CHRISTMAS_658_TEXT) + tail + "</p>\n"
     )
 
+# Title alias: swertres=3D / ez2=2D search terms (3d result today 673k,
+# 2d result today 40.5k) must appear in every swertres/ez2 page title.
+TITLE_ALIAS = {"Swertres": "Swertres (3D)", "EZ2": "EZ2 (2D)"}
+
+
+def title_short(g):
+    return TITLE_ALIAS.get(g["short"], g["short"])
+
+
 # One version hash per asset file: styles.css edits used to leave app.js cached
 # (and vice versa) because both URLs shared a single styles.css hash.
 ASSET_CSS_VER = hashlib.md5((ROOT / "assets" / "styles.css").read_bytes()).hexdigest()[:8]
@@ -1376,7 +1385,7 @@ def build_home():
         "/",
         shell(
             "/",
-            "Swertres & PCSO Lotto Results Today, " + med_date(TODAY),
+            "Swertres 3D & PCSO Lotto Results Today, " + short_date(TODAY),
             "Swertres result today plus EZ2 (2D), 6/58, 6/55, 6/49, 6/45, 6/42, 6D and 4D PCSO lotto results in Philippine time, with prizes and winners.",
             body,
             schemas=[
@@ -1654,7 +1663,7 @@ def build_game_result(g):
     elif g["key"] == "ez2":
         title = "EZ2 Result Today, {}: 2D Lotto 2PM, 5PM, 9PM".format(short_date(TODAY))
     else:
-        title = "{} - Latest Draw {}".format(g["kw"], short_date(latest_day))
+        title = "{} Today - Latest Draw {}".format(g["kw"], short_date(latest_day))
 
     alt = "2PM, 5PM and 9PM" if g["days"] is None else draw_days_text(g)
     desc = "{} result for {}: {}. {} {}. Draws {} in Philippine time.".format(
@@ -1753,7 +1762,7 @@ def build_game_yesterday(g):
         esc(g["name"]),
         game_links(g),
     )
-    title = g["short"] + " Result Yesterday"
+    title = title_short(g) + " Result Yesterday"
     desc = "{} result for {}: all draw slots with winning numbers, announced prizes and winner counts, published in Philippine time.".format(
         g["name"], short_date(shown_day) if shown_day else "yesterday"
     )
@@ -1839,7 +1848,7 @@ def build_game_schedule(g):
         base,
         shell(
             base,
-            g["short"] + " Draw Schedule: Times in PHT",
+            title_short(g) + " Draw Schedule: Times in PHT",
             "{} draw days and times in Philippine time, with the ticket cut-off, when results are posted, and the next scheduled draw for this game.".format(g["name"]),
             body,
             schemas=[breadcrumb_schema(crumbs)],
@@ -1991,7 +2000,7 @@ def build_game_prize(g):
         base,
         shell(
             base,
-            g["short"] + " Prizes: Payout Rules and Tiers",
+            title_short(g) + " Prizes: Payout Rules and Tiers",
             "How {} prizes work: jackpot sharing, consolation prize tiers, fixed payouts and claiming rules, in Philippine pesos. Updated for 2026.".format(g["name"]),
             body,
             schemas=[breadcrumb_schema(crumbs)],
@@ -2054,7 +2063,7 @@ def build_game_howto(g):
         base,
         shell(
             base,
-            "How to Play {}: PCSO Rules Explained".format(g["short"]),
+            "How to Play {}: PCSO Rules Explained".format(title_short(g)),
             "Rules of {}: numbers to pick, draw times, play types and how a ticket wins, explained step by step for new players, in plain English.".format(g["name"]),
             body,
             schemas=[breadcrumb_schema(crumbs)],
@@ -2099,7 +2108,7 @@ def build_game_faq(g):
         base,
         shell(
             base,
-            "{} FAQ: Draw Times and Prizes".format(g["short"]),
+            "{} FAQ: Draw Times and Prizes".format(title_short(g)),
             "Answers about {}: draw schedule, prize tiers, play types, ticket cost and how results are verified against the PCSO release.".format(g["name"]),
             body,
             schemas=[breadcrumb_schema(crumbs), faq_schema(g["faq"])],
@@ -3131,7 +3140,7 @@ def build_hearing_page():
         path,
         shell(
             path,
-            "Swertres Hearing Today: Unofficial Prediction",
+            "Swertres (3D) Hearing Today: Unofficial Prediction",
             "Swertres hearing numbers for today, clearly labelled as unofficial: digit frequency from the last 120 draws and how to read a hearing. Entertainment only.",
             body,
             schemas=[breadcrumb_schema(crumbs)],

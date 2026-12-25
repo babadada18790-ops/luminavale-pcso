@@ -1090,7 +1090,7 @@ SLOT_AGG = {
     "5pm": {
         "desc": "5PM lotto draw results today: Swertres and EZ2 with prizes and winner counts, plus two weeks of afternoon draws in Philippine time.",
         "path": "/5pm-lotto-result-today/",
-        "title": "5PM Lotto Draw Results Today: Swertres & EZ2 Draws",
+        "title": "5PM Lotto Results Today: Swertres 3D & EZ2 2D",
         "h1": "5PM Lotto Result Today",
         "lede": "The 5:00 PM Swertres and EZ2 results, with the announced prize and winner count for "
                 "each draw and the last two weeks of late-afternoon results underneath.",
@@ -1128,7 +1128,7 @@ SLOT_AGG = {
     "2pm": {
         "desc": "PCSO midday result today: the 2PM Swertres and EZ2 results with prizes and winner counts, plus recent midday draws in Philippine time.",
         "path": "/2pm-lotto-result-today/",
-        "title": "PCSO Midday Result Today: 2PM Swertres & EZ2 Results",
+        "title": "PCSO Midday Result Today: 2PM Swertres 3D & EZ2 2D",
         "h1": "PCSO Midday Result Today (2PM)",
         "lede": "The 2:00 PM Swertres and EZ2 results for today, with prizes, winner counts and recent "
                 "midday draws in Philippine time.",
@@ -1207,7 +1207,7 @@ GAME_HISTORY_COPY = {
     "swertres": {
         "desc": "Every Swertres draw in the archive, newest first: 2PM, 5PM and 9PM combinations for each draw day since January 2024. Updated daily after each draw.",
         "path": "/swertres-result-history/",
-        "title": "Swertres Result History: Every Draw Since 2024",
+        "title": "Swertres (3D) Result History: Every Draw Since 2024",
         "h1": "Swertres Result History",
         "lede": "Every Swertres (3D Lotto) draw we hold, newest first, one row per day with the 2:00 PM, "
                 "5:00 PM and 9:00 PM combinations side by side.",
@@ -1284,7 +1284,7 @@ GAME_HISTORY_COPY = {
 HEARING_HUB = {
     "desc": "What lotto hearing means, the Swertres and EZ2 hearing pages, and why hearing numbers are unofficial and not a forecast. Read it as entertainment.",
     "path": "/lotto-hearing-today/",
-    "title": "Lotto Hearing Today: Swertres and EZ2 Guide",
+    "title": "Lotto Hearing Today: Swertres 3D and EZ2 2D Guide",
     "h1": "Lotto Hearing Today",
     "lede": "What a hearing is, where the Swertres and EZ2 hearing pages sit, and why hearing numbers "
             "are not official results. Clearly labelled as unofficial throughout.",
