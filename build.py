@@ -1763,6 +1763,8 @@ def build_game_yesterday(g):
         game_links(g),
     )
     title = title_short(g) + " Result Yesterday"
+    if shown_day:
+        title += ", " + short_date(shown_day)
     desc = "{} result for {}: all draw slots with winning numbers, announced prizes and winner counts, published in Philippine time.".format(
         g["name"], short_date(shown_day) if shown_day else "yesterday"
     )
