@@ -11,6 +11,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import base64
 import csv
 import hashlib
 import datetime as dt
@@ -374,7 +375,6 @@ def footer():
         '        <li><a href="/about/">About</a></li>\n'
         '        <li><a href="/methodology/">Methodology</a></li>\n'
         '        <li><a href="/data-sources/">Data sources</a></li>\n'
-        '        <li><a href="/author/katrina-reyes/">Author</a></li>\n'
         "      </ul>\n"
         "    </nav>\n"
         "  </div>\n"
@@ -3314,7 +3314,7 @@ def build_about():
         '<p class="muted">How results are collected and checked: '
         '<a href="/methodology/">methodology</a> &middot; '
         '<a href="/data-sources/">data sources</a> &middot; '
-        'Edited by <a href="/author/katrina-reyes/">Katrina Reyes</a>.</p>'
+        'Maintained by Luminavale.</p>'
     )
     crumbs = [("Home", "/"), ("About", path)]
     body = (
@@ -3393,8 +3393,7 @@ def build_methodology():
           "correct and the page is fixed. Every result links back to the draw date it came from, "
           "so a correction can be traced to the draw it belongs to."]),
         ("Who maintains this",
-         ["The results archive is maintained by Katrina Reyes, the site's editor. Her role is on "
-          "the author page."]),
+         ["The results archive is maintained by Luminavale."]),
     ]
     prose_html = "".join(
         '<div class="prose-block"><h2>{}</h2>{}</div>'.format(
@@ -3410,7 +3409,7 @@ def build_methodology():
         "  </div>\n</section>\n"
         '<section class="section">\n  <div class="wrap">\n'
         + prose_html
-        + '    <p class="muted">Author: <a href="/author/katrina-reyes/">Katrina Reyes</a> &middot; '
+        + '    <p class="muted">Maintained by Luminavale &middot; '
         'Sources: <a href="/data-sources/">data sources</a> &middot; '
         '<a href="/about/">About Luminavale</a></p>\n'
         "  </div>\n</section>"
@@ -3499,67 +3498,6 @@ def build_data_sources():
     )
 
 
-def build_author():
-    path = "/author/katrina-reyes/"
-    crumbs = [("Home", "/"), ("Katrina Reyes", path)]
-    body = (
-        '<section class="page-head">\n  <div class="wrap">\n'
-        "    <h1>Katrina Reyes</h1>\n"
-        '    <p class="lede">Editor of Luminavale, the independent PCSO lotto results page covering 9 games drawn up to 3 times a day.</p>\n'
-        "  </div>\n</section>\n"
-        '<section class="section">\n  <div class="wrap two-col">\n'
-        '    <div class="prose">\n'
-        "      <p>Katrina Reyes maintains Luminavale's PCSO results archive. She checks each "
-        "day's draws against the official PCSO release before they are published, and she "
-        "writes the game guides, prize pages and frequently asked questions that sit alongside "
-        "the results.</p>\n"
-        "      <p>Her work on this site is the archive itself: keeping nine games of draws, "
-        "schedules and prize tiers accurate in Philippine time, and keeping hearing numbers "
-        "clearly marked as unofficial so they are never mistaken for results.</p>\n"
-        "      <p>Corrections go through the same check as new results: the PCSO release is the "
-        "authority, and a page is fixed when it disagrees with it. How that check runs is "
-        'described on the <a href="/methodology/">methodology</a> page, and the sources behind '
-        'every figure are listed on the <a href="/data-sources/">data sources</a> page.</p>\n'
-        "    </div>\n"
-        '    <aside class="side">\n'
-        '      <div class="side-box"><h2>Role</h2><ul class="fact-list">'
-        "<li><span>Role</span><span>Editor</span></li>"
-        "<li><span>Site</span><span>Luminavale</span></li>"
-        "<li><span>Coverage</span><span>9 PCSO games</span></li>"
-        "<li><span>Language</span><span>English</span></li>"
-        "      </ul></div>\n"
-        '      <div class="side-box"><h2>Pages</h2>\n'
-        '        <p><a href="/about/">About Luminavale</a><br>'
-        '        <a href="/methodology/">Methodology</a><br>'
-        '        <a href="/data-sources/">Data sources</a></p>\n'
-        "      </div>\n"
-        "    </aside>\n"
-        "  </div>\n</section>"
-    )
-    write_page(
-        path,
-        shell(
-            path,
-            "Katrina Reyes, Editor at Luminavale",
-            "Katrina Reyes edits Luminavale's PCSO lotto results archive: checking each day's draws against the official PCSO release before publication.",
-            body,
-            schemas=[
-                breadcrumb_schema(crumbs),
-                {
-                    "@context": "https://schema.org",
-                    "@type": "Person",
-                    "name": "Katrina Reyes",
-                    "jobTitle": "Editor",
-                    "url": C.BASE_URL + path,
-                },
-            ],
-            crumbs=crumbs,
-        ),
-        LATEST_DATE.isoformat(),
-        "0.3",
-    )
-
-
 def build_static_files():
     # Root-level static files (IndexNow key, etc.): dist/ is wiped on every
     # build (main() rmtree), so anything that must survive a rebuild lives in
@@ -3578,8 +3516,33 @@ def build_static_files():
     (OUT / "robots.txt").write_text(
         "User-agent: *\nAllow: /\n\nSitemap: " + C.BASE_URL + "/sitemap.xml\n", encoding="utf-8"
     )
+    # CSP inline-script hashes are computed from the built pages (GA4 gtag
+    # bootstrap on every page + the ticket-checker script in hubs.py), so an
+    # edit to either inline script can never silently break under the CSP.
+    inline_hashes = []
+    for rel in ("index.html", "lotto-ticket-checker/index.html"):
+        page_text = (OUT / rel).read_text(encoding="utf-8")
+        for attrs, body in re.findall(r"<script([^>]*)>(.*?)</script>", page_text, re.S):
+            if "src=" in attrs or "application/ld+json" in attrs:
+                continue
+            digest = base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode()
+            token = "'sha256-" + digest + "'"
+            if token not in inline_hashes:
+                inline_hashes.append(token)
+    csp = (
+        "default-src 'self'; "
+        "script-src 'self' https://www.googletagmanager.com " + " ".join(inline_hashes) + "; "
+        "style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; "
+        "font-src 'self' https://fonts.gstatic.com; "
+        "img-src 'self' data: https://www.googletagmanager.com https://www.google-analytics.com; "
+        "connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com "
+        "https://*.google-analytics.com https://*.analytics.google.com; "
+        "frame-src https://www.googletagmanager.com; "
+        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+    )
     headers = (
         "/*\n"
+        "  Content-Security-Policy: " + csp + "\n"
         "  X-Content-Type-Options: nosniff\n"
         "  Referrer-Policy: strict-origin-when-cross-origin\n"
         "  X-Frame-Options: SAMEORIGIN\n"
@@ -3593,6 +3556,8 @@ def build_static_files():
     )
     (OUT / "_headers").write_text(headers, encoding="utf-8")
     (OUT / "_redirects").write_text(
+        "/author/katrina-reyes/ /about/ 301\n"
+        "/author/katrina-reyes /about/ 301\n"
         "/result/results-today/ /pcso-lotto-results-today/ 301\n"
         "/3d-lotto-result/ /swertres-result/ 301\n"
         "/3d-lotto-result /swertres-result/ 301\n",
@@ -4446,7 +4411,6 @@ def main():
     build_about()
     build_methodology()
     build_data_sources()
-    build_author()
     hubs.build_all(globals())
     build_static_files()
     build_404()
