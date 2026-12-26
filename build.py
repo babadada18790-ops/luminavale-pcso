@@ -26,6 +26,7 @@ import content as C
 import hubs
 import insights
 import month_pages
+import stl
 
 ROOT = Path(__file__).resolve().parent
 DATA_FILE = ROOT / "data" / "draws.csv"
@@ -372,6 +373,8 @@ def footer():
         '        <li><a href="/9pm-lotto-result-today/">PCSO 9PM lotto result today</a></li>\n'
         '        <li><a href="/swertres-result-history/">Swertres result history</a></li>\n'
         '        <li><a href="/pcso-lotto-results-yesterday/">Results yesterday</a></li>\n'
+        '        <li><a href="/stl-result-today/">STL result today</a></li>\n'
+        '        <li><a href="/stl-result-yesterday/">STL result yesterday</a></li>\n'
         '        <li><a href="/swertres-hearing-today/">Swertres hearing today</a></li>\n'
         '        <li><a href="/ez2-hearing-today/">EZ2 hearing today</a></li>\n'
         '        <li><a href="/lotto-hearing-today/">Lotto hearing today</a></li>\n'
@@ -575,9 +578,13 @@ def geo_fallback(path, title, desc, body, schemas, dates):
     head_block = ""
     if 'class="lede"' not in body[:4000]:
         head_block += '<p class="lede">' + esc(desc) + "</p>\n"
+    _source = ("Source: two independent STL results sources in agreement; "
+               "PCSO publishes no national STL board."
+               if path.startswith("/stl-") else
+               "Source: PCSO official result pages.")
     head_block += (
         '<p class="updated-line">Last updated: ' + updated_label + " (Philippine time). "
-        "Source: PCSO official result pages.</p>\n"
+        + _source + "</p>\n"
     )
     if "</h1>" in body:
         body = body.replace("</h1>", "</h1>\n" + head_block, 1)
@@ -3605,7 +3612,7 @@ def build_404():
 HUB_PATHS = {"/winners/", "/jackpot/", "/lotto-statistics/", "/hot-cold-numbers/",
              "/lotto-ticket-checker/", "/pcso-lotto-results-today/",
              "/2pm-lotto-result-today/", "/5pm-lotto-result-today/",
-             "/9pm-lotto-result-today/"}
+             "/9pm-lotto-result-today/", "/stl-result-today/"}
 
 
 def sitemap_priority(path, fallback):
@@ -4424,6 +4431,7 @@ def main():
     build_methodology()
     build_data_sources()
     hubs.build_all(globals())
+    stl.build_all(globals())
     build_static_files()
     build_404()
     build_sitemap()

@@ -29,6 +29,7 @@ import urllib.request
 from pathlib import Path
 
 import content as C
+import stl
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
@@ -444,6 +445,13 @@ def main() -> int:
         write_status("error", reason="data/draws.csv missing")
         log("data/draws.csv not found; nothing to merge into")
         return 1
+
+    # STL Visayas/Mindanao board: dual-source fetch into data/stl.json.
+    # Runs before the PCSO merge so an STL-only change still deploys.
+    try:
+        stl.update_data()
+    except Exception as exc:  # noqa: BLE001 - STL must never break the PCSO update
+        log("STL update failed: {}".format(exc))
 
     existing = read_rows(DRAWS.read_text(encoding="utf-8"))
     existing_latest = max(r["draw_date"] for r in existing)

@@ -1,0 +1,140 @@
+{
+ "days": {
+  "2026-12-25": {
+   "areas": {
+    "bukidnon": [
+     "1-7-6",
+     "4-5-2",
+     "3-1-8"
+    ],
+    "cagayan-de-oro": [
+     "2-7-8",
+     null,
+     null
+    ],
+    "cebu-city": [
+     "8-9-2",
+     "2-7-4",
+     "9-6-4"
+    ],
+    "cebu-province": [
+     "0-6-6",
+     "6-8-9",
+     "4-4-0"
+    ],
+    "davao-city": [
+     "9-2-5",
+     null,
+     "7-6-8"
+    ],
+    "davao-city-swer2": [
+     "8-8",
+     null,
+     "6-2"
+    ],
+    "lapu-lapu-city": [
+     "4-6-8",
+     "5-9-1",
+     "3-6-3"
+    ],
+    "mandaue-city": [
+     "5-3-0",
+     "1-8-5",
+     "1-4-8"
+    ],
+    "misamis-oriental": [
+     "3-8-4",
+     "3-3-1",
+     "5-2-0"
+    ]
+   },
+   "sources": [
+    "LottoResulta",
+    "PhilNews",
+    "STLResult",
+    "The Summit Express"
+   ]
+  },
+  "2026-12-26": {
+   "areas": {
+    "bohol": [
+     "7-3-6",
+     null,
+     null
+    ],
+    "bukidnon": [
+     "4-3-5",
+     null,
+     null
+    ],
+    "cagayan-de-oro": [
+     "4-7-7",
+     null,
+     null
+    ],
+    "cebu-city": [
+     "3-2-5",
+     null,
+     null
+    ],
+    "cebu-province": [
+     "1-5-5",
+     null,
+     null
+    ],
+    "davao-city": [
+     "6-3-4",
+     null,
+     null
+    ],
+    "davao-city-swer2": [
+     "5-5",
+     null,
+     null
+    ],
+    "general-santos": [
+     "7-6-8",
+     null,
+     null
+    ],
+    "lapu-lapu-city": [
+     "3-8-6",
+     null,
+     null
+    ],
+    "mandaue-city": [
+     "1-7-8",
+     null,
+     null
+    ],
+    "misamis-oriental": [
+     "6-0-7",
+     null,
+     null
+    ],
+    "negros-oriental": [
+     "0-9-6",
+     null,
+     null
+    ],
+    "sarangani": [
+     "3-6-1",
+     null,
+     null
+    ],
+    "surigao-del-norte": [
+     "0-5-3",
+     null,
+     null
+    ]
+   },
+   "sources": [
+    "LottoResulta",
+    "PCSO Lotto Hub",
+    "PhilNews",
+    "STLResult",
+    "The Summit Express"
+   ]
+  }
+ }
+}
