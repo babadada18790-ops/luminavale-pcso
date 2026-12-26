@@ -1279,6 +1279,224 @@ GAME_HISTORY_COPY = {
              "above the table and is recalculated on every build, so it never drifts from the data."),
         ],
     },
+    "ez2": {
+        "desc": "Every EZ2 (2D Lotto) draw in the archive, newest first: 2PM, 5PM and 9PM pairs for each draw day since January 2024. Updated daily after each draw.",
+        "path": "/ez2-result-history/",
+        "title": "EZ2 Result History: Every 2D Draw Since 2024",
+        "h1": "EZ2 Result History",
+        "lede": "Every EZ2 (2D Lotto) draw we hold, newest first, one row per day with the 2:00 PM, "
+                "5:00 PM and 9:00 PM pairs side by side.",
+        "intro": [
+            "EZ2 is drawn three times a day, every day, alongside Swertres, so its archive grows by "
+            "three results a day. Each EZ2 result is a pair of numbers from 1 to 31, and the same "
+            "number can appear twice in one pair. The table below is arranged by day rather than by "
+            "draw, so one line shows the midday, late-afternoon and evening pairs together.",
+            "The month index above the table jumps straight to a given month, and every date links to "
+            "that day's full result page, where EZ2 appears with Swertres and any Lotto games drawn "
+            "the same evening. The frequency summary counts how often each number from 1 to 31 has "
+            "appeared across the whole archive.",
+            "Past frequency says nothing about the next draw: each pair is drawn independently, and a "
+            "number that has appeared often is not more likely to appear again. This page is a record "
+            "of released results, not a forecast.",
+        ],
+        "faq": [
+            ("How many EZ2 draws are in this archive?",
+             "Every draw from 2 January 2024 to the latest released result: three draws for each draw "
+             "day, at 2:00 PM, 5:00 PM and 9:00 PM Philippine time. The exact totals are printed above "
+             "the table and update with each build."),
+            ("Can the same number appear twice in an EZ2 result?",
+             "Yes. The two EZ2 numbers are drawn from 1 to 31 and can repeat, so a pair such as 7-7 is "
+             "an ordinary result."),
+            ("How is this EZ2 history page organized?",
+             "One row per draw day, newest first, with the three daily slots in separate columns. Each "
+             "date links to that day's page with the full set of PCSO results."),
+            ("Where is today's EZ2 result?",
+             "On the EZ2 result page, which carries the latest 2PM, 5PM and 9PM pairs as soon as PCSO "
+             "releases them, plus the prize table and draw schedule."),
+        ],
+    },
+    "6-58": {
+        "desc": "Every Ultra Lotto 6/58 draw on file since January 2024, newest first, with winning numbers, announced jackpot and winner count. Updated after each draw.",
+        "path": "/6-58-lotto-result-history/",
+        "title": "6/58 Lotto Result History: Ultra Lotto Archive",
+        "h1": "6/58 Lotto Result History",
+        "lede": "Every Ultra Lotto 6/58 draw in the archive, newest first, with the announced jackpot "
+                "and the number of winners for each draw.",
+        "intro": [
+            "Ultra Lotto 6/58 is drawn on Tuesday, Friday and Sunday at 9:00 PM and carries the largest "
+            "jackpot of any PCSO game. The archive below lists every draw from January 2024 to the "
+            "latest released result, newest first, with the jackpot as announced and the number of "
+            "tickets that matched all six numbers from 1 to 58.",
+            "A winner count of zero means the jackpot rolled over into the next scheduled draw, which "
+            "is how the 6/58 prize climbs into the hundreds of millions of pesos. When the count is "
+            "above zero the jackpot was won and shared, and the next draw restarted from the minimum.",
+            "Ultra Lotto, 6/58 Lotto and 658 are the same game and the same draw. The month index "
+            "above jumps to a given month, and every date links to the full page for that day.",
+        ],
+        "faq": [
+            ("How often is 6/58 drawn?",
+             "Three times a week: Tuesday, Friday and Sunday at 9:00 PM Philippine time."),
+            ("What is the biggest 6/58 jackpot in this archive?",
+             "The largest announced jackpot in the archive is printed in the summary on this page, with "
+             "the date it was offered. Amounts are the announced figures in the official draw record."),
+            ("Is 6/58 the same as Ultra Lotto?",
+             "Yes. Ultra Lotto 6/58 is the official name and 6/58 Lotto is how most players refer to it."),
+            ("How many 6/58 draws are in the archive?",
+             "Every draw from 2 January 2024 to the latest released result. The exact count is printed "
+             "above the table and is recalculated on every build."),
+        ],
+    },
+    "6-55": {
+        "desc": "Every Grand Lotto 6/55 draw on file since January 2024, newest first, with winning numbers, announced jackpot and winner count. Updated after each draw.",
+        "path": "/6-55-lotto-result-history/",
+        "title": "6/55 Lotto Result History: Grand Lotto Archive",
+        "h1": "6/55 Lotto Result History",
+        "lede": "Every Grand Lotto 6/55 draw in the archive, newest first, with the announced jackpot "
+                "and the number of winners for each draw.",
+        "intro": [
+            "Grand Lotto 6/55 is drawn on Monday, Wednesday and Saturday at 9:00 PM. Six numbers are "
+            "drawn from 1 to 55, and the archive below lists every draw from January 2024 to the "
+            "latest released result, newest first, with the announced jackpot and winner count.",
+            "The winner column shows whether the jackpot was paid out or rolled over: zero means "
+            "nobody matched all six numbers, so the prize carried into the next scheduled draw. A "
+            "number above zero means the jackpot was won and shared between that many tickets.",
+            "Grand Lotto, 6/55 Lotto and 655 are the same game. Use the month index above the table to "
+            "jump to a given month; every date links to that day's complete result page.",
+        ],
+        "faq": [
+            ("How often is 6/55 drawn?",
+             "Three times a week: Monday, Wednesday and Saturday at 9:00 PM Philippine time."),
+            ("What happens when nobody wins 6/55?",
+             "The jackpot rolls over into the next scheduled draw. In the history table those draws "
+             "show a winner count of zero."),
+            ("Is 6/55 the same as Grand Lotto?",
+             "Yes. Grand Lotto 6/55 is the official name; the draw and prize structure are identical."),
+            ("How many 6/55 draws are in the archive?",
+             "Every draw from 2 January 2024 to the latest released result, counted exactly above the "
+             "table on every build."),
+        ],
+    },
+    "6-45": {
+        "desc": "Every Mega Lotto 6/45 draw on file since January 2024, newest first, with winning numbers, announced jackpot and winner count. Updated after each draw.",
+        "path": "/6-45-lotto-result-history/",
+        "title": "6/45 Lotto Result History: Mega Lotto Archive",
+        "h1": "6/45 Lotto Result History",
+        "lede": "Every Mega Lotto 6/45 draw in the archive, newest first, with the announced jackpot "
+                "and the number of winners for each draw.",
+        "intro": [
+            "Mega Lotto 6/45 is drawn on Monday, Wednesday and Friday at 9:00 PM, with six numbers "
+            "drawn from 1 to 45. The archive below lists every draw from January 2024 to the latest "
+            "released result, newest first, together with the announced jackpot and the number of "
+            "tickets that matched all six numbers.",
+            "Because the number pool is smaller than the other six-number games, the 6/45 jackpot is "
+            "won more often, and the winner column shows that pattern clearly: zero for a rollover, "
+            "one or more when the prize was paid out and the next draw restarted from the minimum.",
+            "Mega Lotto, 6/45 Lotto and 645 are the same game and the same draw. The month index above "
+            "jumps to a given month, and every date links to the full page for that day.",
+        ],
+        "faq": [
+            ("How often is 6/45 drawn?",
+             "Three times a week: Monday, Wednesday and Friday at 9:00 PM Philippine time."),
+            ("What happens when nobody wins 6/45?",
+             "The jackpot rolls over into the next scheduled draw, so the advertised amount grows until "
+             "a ticket matches all six numbers."),
+            ("Is 6/45 the same as Mega Lotto?",
+             "Yes. Mega Lotto 6/45 is the official name and 6/45 Lotto is the common short form."),
+            ("How many 6/45 draws are in the archive?",
+             "Every draw from 2 January 2024 to the latest released result. The exact count is printed "
+             "above the table."),
+        ],
+    },
+    "6-42": {
+        "desc": "Every Lotto 6/42 draw on file since January 2024, newest first, with winning numbers, announced jackpot and winner count. Updated after each draw.",
+        "path": "/6-42-lotto-result-history/",
+        "title": "6/42 Lotto Result History: Full Draw Archive",
+        "h1": "6/42 Lotto Result History",
+        "lede": "Every Lotto 6/42 draw in the archive, newest first, with the announced jackpot and "
+                "the number of winners for each draw.",
+        "intro": [
+            "Lotto 6/42 is drawn on Tuesday, Thursday and Saturday at 9:00 PM, with six numbers drawn "
+            "from 1 to 42: the smallest pool of the six-number PCSO games. The archive below lists "
+            "every draw from January 2024 to the latest released result, newest first, with the "
+            "announced jackpot and winner count for each draw.",
+            "A winner count of zero means the jackpot rolled over into the next scheduled draw. With "
+            "the smaller pool, 6/42 jackpots are hit comparatively often, so the table shows regular "
+            "resets back to the minimum jackpot after a win.",
+            "The month index above the table jumps to a given month, and every date links to that "
+            "day's full result page, where 6/42 sits alongside the other games drawn that evening.",
+        ],
+        "faq": [
+            ("How often is 6/42 drawn?",
+             "Three times a week: Tuesday, Thursday and Saturday at 9:00 PM Philippine time."),
+            ("What happens when nobody wins 6/42?",
+             "The jackpot rolls over into the next scheduled draw. Those draws show a winner count of "
+             "zero in the history table."),
+            ("How many 6/42 draws are in the archive?",
+             "Every draw from 2 January 2024 to the latest released result, counted exactly above the "
+             "table on every build."),
+            ("Where is today's 6/42 result?",
+             "On the 6/42 result page, updated after the 9:00 PM draw on scheduled days."),
+        ],
+    },
+    "6d": {
+        "desc": "Every 6D Lotto draw on file since January 2024, newest first, with the winning six-digit combination, prize and winner count. Updated after each draw.",
+        "path": "/6d-lotto-result-history/",
+        "title": "6D Lotto Result History: Full Draw Archive",
+        "h1": "6D Lotto Result History",
+        "lede": "Every 6D Lotto draw in the archive, newest first, with the winning six-digit "
+                "combination, the announced prize and the winner count.",
+        "intro": [
+            "6D Lotto is drawn on Tuesday, Thursday and Saturday at 9:00 PM. The winning combination "
+            "is six digits, each from 0 to 9, and digits can repeat. The archive below lists every "
+            "draw from January 2024 to the latest released result, newest first.",
+            "Unlike the six-number lotto games, 6D pays from a fixed prize structure rather than a "
+            "rolling jackpot, so the prize column changes far less from draw to draw. The winner count "
+            "shows how many tickets matched the full combination in exact order.",
+            "The frequency summary counts each digit across every position of every draw on file. Past "
+            "counts describe what already happened; each draw is independent and no digit is due.",
+        ],
+        "faq": [
+            ("How often is 6D Lotto drawn?",
+             "Three times a week: Tuesday, Thursday and Saturday at 9:00 PM Philippine time."),
+            ("Can digits repeat in a 6D result?",
+             "Yes. Each of the six positions is drawn from 0 to 9 independently, so combinations with "
+             "repeated digits are ordinary results."),
+            ("How many 6D draws are in the archive?",
+             "Every draw from 2 January 2024 to the latest released result. The exact count is printed "
+             "above the table."),
+            ("Where is today's 6D result?",
+             "On the 6D result page, updated after the 9:00 PM draw on scheduled days."),
+        ],
+    },
+    "4d": {
+        "desc": "Every 4D Lotto draw on file since January 2024, newest first, with the winning four-digit combination, prize and winner count. Updated after each draw.",
+        "path": "/4d-lotto-result-history/",
+        "title": "4D Lotto Result History: Full Draw Archive",
+        "h1": "4D Lotto Result History",
+        "lede": "Every 4D Lotto draw in the archive, newest first, with the winning four-digit "
+                "combination, the announced prize and the winner count.",
+        "intro": [
+            "4D Lotto is drawn on Monday, Wednesday and Friday at 9:00 PM. The winning combination is "
+            "four digits, each from 0 to 9, and digits can repeat. The archive below lists every draw "
+            "from January 2024 to the latest released result, newest first.",
+            "4D pays from a fixed prize structure rather than a rolling jackpot. The winner count in "
+            "the table shows how many tickets matched all four digits in exact order for each draw.",
+            "The frequency summary counts each digit across every position of every draw on file. It "
+            "is a record of past draws only: each new draw is independent, so no digit is more likely "
+            "than another next time.",
+        ],
+        "faq": [
+            ("How often is 4D Lotto drawn?",
+             "Three times a week: Monday, Wednesday and Friday at 9:00 PM Philippine time."),
+            ("Can digits repeat in a 4D result?",
+             "Yes. Each of the four positions is drawn from 0 to 9 independently."),
+            ("How many 4D draws are in the archive?",
+             "Every draw from 2 January 2024 to the latest released result, counted exactly above the "
+             "table."),
+            ("Where is today's 4D result?",
+             "On the 4D result page, updated after the 9:00 PM draw on scheduled days."),
+        ],
+    },
 }
 
 HEARING_HUB = {

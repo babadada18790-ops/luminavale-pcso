@@ -15,6 +15,7 @@ without a circular import.
 from __future__ import annotations
 
 import collections
+import datetime as dt
 import json
 import statistics
 
@@ -30,6 +31,7 @@ HUB_LINKS = [
     ("/lotto-statistics/", "Lotto statistics"),
     ("/hot-cold-numbers/", "Hot and cold numbers"),
     ("/lotto-ticket-checker/", "Ticket checker"),
+    ("/pcso-lotto-schedule/", "PCSO lotto schedule"),
 ]
 
 
@@ -537,10 +539,100 @@ def build_checker(ctx):
     )
 
 
+def build_schedule(ctx):
+    """PCSO lotto schedule hub (2026-12-26): pcso lotto schedule 1,900/mo
+    DFS PH/en. One table for all 9 games: draw days, times (PHT), next
+    scheduled draw computed from the build date, and links to each game
+    result/history/schedule page. Competitor page type: philnews/pcso
+    schedule hubs; per-game schedule pages already exist, this is the
+    missing all-games aggregator."""
+    C = ctx["C"]
+    today = ctx["TODAY"]
+    rows = []
+    for g in C.GAMES:
+        if g["days"] is None:
+            days_text = "Daily"
+            next_day = today
+        else:
+            days_text = ", ".join(C.WEEKDAY_NAMES[d] for d in g["days"])
+            next_day = today
+            while next_day.weekday() not in g["days"]:
+                next_day += dt.timedelta(days=1)
+        times_text = ", ".join(ctx["fmt_time"](t) for t in g["times"]) + " PHT"
+        hist = C.GAME_HISTORY_COPY.get(g["key"], {}).get("path")
+        links = '<a href="/{}-result/">Result</a> &middot; <a href="/{}-schedule/">Schedule</a>'.format(
+            g["base"], g["base"])
+        if hist:
+            links += ' &middot; <a href="{}">History</a>'.format(hist)
+        rows.append([
+            '<a href="/{}-result/"><strong>{}</strong></a>'.format(g["base"], ctx["esc"](g["name"])),
+            days_text,
+            times_text,
+            "{} ({})".format(ctx["short_date"](next_day), C.WEEKDAY_NAMES[next_day.weekday()]),
+            links,
+        ])
+    table_html = ctx["table"](
+        ["Game", "Draw days", "Draw time (PHT)", "Next scheduled draw", "Pages"],
+        rows,
+        caption="PCSO draw schedule for all 9 games, Philippine time",
+    )
+    faq_pairs = [
+        ("What time are PCSO lotto draws?",
+         "Swertres and EZ2 are drawn three times a day, at 2:00 PM, 5:00 PM and 9:00 PM Philippine "
+         "time. The six-number lotto games, 6D and 4D are drawn at 9:00 PM on their scheduled days."),
+        ("Which PCSO games are drawn today?",
+         "Swertres and EZ2 run every day. The 9:00 PM games rotate by weekday: the table on this page "
+         "shows each game's draw days and its next scheduled draw date."),
+        ("Is there a PCSO draw on Sunday?",
+         "Yes. Swertres and EZ2 run daily, and Ultra Lotto 6/58 and Super Lotto 6/49 are drawn on "
+         "Sunday at 9:00 PM."),
+        ("Where do I see the results after the draw?",
+         "Each game result page linked in the table is updated after PCSO releases the result, and "
+         "the history pages list every past draw in the archive."),
+    ]
+    body = "".join([
+        _head(
+            "PCSO Lotto Schedule: Draw Days and Times",
+            "The full PCSO lotto schedule in one table: draw days and draw times (Philippine time) "
+            "for Swertres, EZ2, 6/58, 6/55, 6/49, 6/45, 6/42, 6D and 4D, with the next scheduled "
+            "draw for each game.",
+        ),
+        _top(ctx),
+        _section("<h2>PCSO draw schedule by game</h2>" + table_html +
+                 '<p class="muted">Swertres and EZ2 are the only games drawn three times a day. '
+                 "Every other game runs once, at 9:00 PM, on three scheduled days a week. "
+                 "Next-draw dates are computed from the regular weekly schedule; PCSO can move a "
+                 "draw for holidays or special draws, and the result pages show what was actually "
+                 "released.</p>"),
+        _section(
+            "<h2>Tools and history</h2>"
+            '<div class="chips">'
+            '<a class="chip" href="/ez2-result-history/">EZ2 result history</a>'
+            '<a class="chip" href="/swertres-result-history/">Swertres result history</a>'
+            '<a class="chip" href="/lotto-statistics/">Lotto statistics</a>'
+            '<a class="chip" href="/hot-cold-numbers/">Hot and cold numbers</a>'
+            '<a class="chip" href="/lotto-ticket-checker/">Ticket checker</a>'
+            '<a class="chip" href="/jackpot/">Jackpot history</a>'
+            '<a class="chip" href="/winners/">Jackpot winners</a>'
+            "</div>", tint=True),
+        _faq(ctx, faq_pairs),
+    ])
+    _write(
+        ctx,
+        "/pcso-lotto-schedule/",
+        "PCSO Lotto Schedule: Draw Days and Times (PHT)",
+        "PCSO lotto schedule for all 9 games: Swertres and EZ2 at 2PM, 5PM and 9PM daily, plus "
+        "6/58, 6/55, 6/49, 6/45, 6/42, 6D and 4D draw days at 9PM PHT.",
+        body,
+        schemas=[ctx["faq_schema"](faq_pairs)],
+    )
+
+
 def build_all(ctx):
     build_winners(ctx)
     build_jackpot(ctx)
     build_stats(ctx)
     build_hotcold(ctx)
     build_checker(ctx)
+    build_schedule(ctx)
     return len(HUB_LINKS)

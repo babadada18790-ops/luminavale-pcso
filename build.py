@@ -372,6 +372,8 @@ def footer():
         '        <li><a href="/5pm-lotto-result-today/">PCSO 5PM lotto result today</a></li>\n'
         '        <li><a href="/9pm-lotto-result-today/">PCSO 9PM lotto result today</a></li>\n'
         '        <li><a href="/swertres-result-history/">Swertres result history</a></li>\n'
+        '        <li><a href="/ez2-result-history/">EZ2 result history</a></li>\n'
+        '        <li><a href="/pcso-lotto-schedule/">PCSO lotto schedule</a></li>\n'
         '        <li><a href="/pcso-lotto-results-yesterday/">Results yesterday</a></li>\n'
         '        <li><a href="/stl-result-today/">STL result today</a></li>\n'
         '        <li><a href="/stl-result-yesterday/">STL result yesterday</a></li>\n'
@@ -1882,7 +1884,7 @@ def build_game_prize(g):
         )
         if g["minjackpot"]
         else '<div class="stat"><span class="stat-label">Prize type</span><span class="stat-value">{}</span></div>'.format(
-            "Fixed prize" if g["kind"] == "digit" else "Pari-mutuel"
+            "Fixed prize" if g["rng"] == "0-9" else "Pari-mutuel"
         )
     )
     # ---- recent jackpots (C1, 2026-12-03) ---------------------------------
@@ -4048,7 +4050,8 @@ def build_game_history(key):
         for y, m in months
     )
 
-    if key == "swertres":
+    multi_slot = len(g["times"]) > 1
+    if multi_slot:
         day_rows = []
         for day in sorted(days, reverse=True):
             cells = []
@@ -4066,26 +4069,29 @@ def build_game_history(key):
             day_rows[:20],
             caption="Latest {} draw days".format(min(20, len(day_rows))),
         )
-        digit_counts = {str(d): 0 for d in range(10)}
+        lo, hi = (int(x) for x in g["rng"].split("-"))
+        digit_counts = {str(d): 0 for d in range(lo, hi + 1)}
         for r in rows:
             for n in r["numbers"]:
                 digit_counts[n] = digit_counts.get(n, 0) + 1
         total_numbers = sum(digit_counts.values())
+        label = "Digit" if lo == 0 else "Number"
         freq_table = table(
-            ["Digit", "Times drawn", "Share"],
+            [label, "Times drawn", "Share"],
             [
                 (
                     '<span class="ball ball--small">{}</span>'.format(d),
                     "{:,}".format(c),
                     "{:.2f}%".format(100.0 * c / max(1, total_numbers)),
                 )
-                for d, c in sorted(digit_counts.items(), key=lambda kv: (-kv[1], kv[0]))
+                for d, c in sorted(digit_counts.items(), key=lambda kv: (-kv[1], int(kv[0])))
             ],
-            caption="Digit counts across all {} Swertres draws on file".format("{:,}".format(len(rows))),
+            caption="{} counts across all {} {} draws on file".format(
+                label, "{:,}".format(len(rows)), esc(g["short"])),
         )
         extra_note = (
-            "Repeated digits are normal: each of the three positions is drawn from 0 to 9 "
-            "independently, so 7-7-7 is as ordinary a result as 1-2-3."
+            "Repeated values are normal: each position is drawn independently, so a result with "
+            "the same value twice is as ordinary as any other combination."
         )
     else:
         history_rows = []
@@ -4099,14 +4105,15 @@ def build_game_history(key):
                 )
             )
         history_table = table(
-            ["Draw date", "Winning numbers", "Jackpot", "Winners"],
+            ["Draw date", "Winning numbers", esc(g["prize_label"]), "Winners"],
             history_rows[:20],
             caption="Latest {} {} draws".format(min(20, len(history_rows)), esc(g["short"])),
         )
         jackpots = [r for r in rows if r["jackpot"] is not None]
         biggest = max(jackpots, key=lambda r: r["jackpot"]) if jackpots else None
         won = [r for r in rows if (r["winners"] or 0) > 0]
-        freq_counts = {str(n): 0 for n in range(1, 50)}
+        _lo, _hi = (int(x) for x in g["rng"].split("-"))
+        freq_counts = {str(n): 0 for n in range(_lo, _hi + 1)}
         for r in rows:
             for n in r["numbers"]:
                 freq_counts[n] = freq_counts.get(n, 0) + 1
@@ -4124,8 +4131,10 @@ def build_game_history(key):
             caption="Ten most drawn numbers across all {} draws on file".format(len(rows)),
         )
         extra_note = (
-            "Winners are the tickets that matched all six numbers. A zero means the jackpot rolled "
-            "over into the next scheduled draw instead of being paid out."
+            ("Winners are the tickets that matched the full combination in exact order."
+             if g["kind"] == "digit" else
+             "Winners are the tickets that matched all six numbers. A zero means the jackpot rolled "
+             "over into the next scheduled draw instead of being paid out.")
             + (
                 " The largest announced jackpot in this archive is {} on {}.".format(
                     peso(biggest["jackpot"]), short_date(biggest["date"])
@@ -4133,13 +4142,13 @@ def build_game_history(key):
                 if biggest
                 else ""
             )
-            + " {} draws in the archive had at least one jackpot winner.".format(len(won))
+            + " {} draws in the archive had at least one winner.".format(len(won))
         )
 
     month_blocks = []
     for y, m in months:
         month_days = sorted([d for d in days if d.year == y and d.month == m], reverse=True)
-        if key == "swertres":
+        if multi_slot:
             mrows = []
             for day in month_days:
                 cells = []
@@ -4169,7 +4178,7 @@ def build_game_history(key):
                         "{:,}".format(row["winners"]) if row["winners"] is not None else "n/a",
                     )
                 )
-            mtable = table(["Draw date", "Winning numbers", "Jackpot", "Winners"], mrows)
+            mtable = table(["Draw date", "Winning numbers", esc(g["prize_label"]), "Winners"], mrows)
         opened = " open" if len(month_blocks) < 2 else ""
         month_blocks.append(
             '<details class="archive-month" id="m{}-{:02d}"{}><summary>{}'
