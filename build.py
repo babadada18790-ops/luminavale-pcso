@@ -372,8 +372,9 @@ def footer():
         '        <li><a href="/9pm-lotto-result-today/">PCSO 9PM lotto result today</a></li>\n'
         '        <li><a href="/swertres-result-history/">Swertres result history</a></li>\n'
         '        <li><a href="/pcso-lotto-results-yesterday/">Results yesterday</a></li>\n'
-        '        <li><a href="/swertres-hearing-today/">Swertres hearing</a></li>\n'
-        '        <li><a href="/ez2-hearing-today/">EZ2 hearing</a></li>\n'
+        '        <li><a href="/swertres-hearing-today/">Swertres hearing today</a></li>\n'
+        '        <li><a href="/ez2-hearing-today/">EZ2 hearing today</a></li>\n'
+        '        <li><a href="/lotto-hearing-today/">Lotto hearing today</a></li>\n'
         '        <li><a href="/how-to-claim-prize/">How to claim a prize</a></li>\n'
         '        <li><a href="/winners/">Jackpot winners</a></li>\n'
         '        <li><a href="/jackpot/">Jackpot history</a></li>\n'
@@ -1226,8 +1227,8 @@ def build_home():
         '<a class="chip" href="/ez2-result-5pm/">EZ2 5PM result</a>'
         '<a class="chip" href="/ez2-result-2pm/">EZ2 2PM result</a>'
         '<a class="chip" href="/pcso-lotto-results-yesterday/">Results yesterday</a>'
-        '<a class="chip chip--ghost" href="/swertres-hearing-today/">Swertres hearing</a>'
-        '<a class="chip chip--ghost" href="/ez2-hearing-today/">EZ2 hearing</a>'
+        '<a class="chip chip--ghost" href="/swertres-hearing-today/">Swertres hearing today</a>'
+        '<a class="chip chip--ghost" href="/ez2-hearing-today/">EZ2 hearing today</a>'
         '<a class="chip chip--ghost" href="/how-to-claim-prize/">How to claim a prize</a>'
         "</div>"
     )
@@ -3209,7 +3210,7 @@ def build_ez2_hearing():
         '    <div class="chips"><a class="chip" href="/ez2-result/">EZ2 result today</a>'
         '<a class="chip" href="/ez2-result-9pm/">EZ2 9PM result</a>'
         '<a class="chip" href="/ez2-schedule/">Draw schedule</a>'
-        '<a class="chip chip--ghost" href="/swertres-hearing-today/">Swertres hearing</a>'
+        '<a class="chip chip--ghost" href="/swertres-hearing-today/">Swertres hearing today</a>'
         '<a class="chip chip--ghost" href="/lotto-hearing-today/">Hearing guide</a></div>\n'
         "  </div>\n</section>"
     ).format(
@@ -4288,11 +4289,11 @@ def build_hearing_hub():
         '<article class="next-box"><h2>Swertres hearing today</h2>'
         "<p>Three-digit frequency from recent Swertres draws, plus two sample combinations built from "
         "the most and least frequent digits. Labeled unofficial throughout.</p>"
-        '<a class="btn" href="/swertres-hearing-today/">Open Swertres hearing</a></article>'
+        '<a class="btn" href="/swertres-hearing-today/">Swertres hearing today</a></article>'
         '<article class="next-box"><h3>EZ2 hearing today</h3>'
         "<p>Two-number frequency from recent EZ2 draws, with two sample pairs. EZ2 uses numbers 1 to "
         "31, and the same number can appear twice in one result.</p>"
-        '<a class="btn" href="/ez2-hearing-today/">Open EZ2 hearing</a></article>'
+        '<a class="btn" href="/ez2-hearing-today/">EZ2 hearing today</a></article>'
     )
     method_table = table(
         ["Page", "Game", "What it shows", "Status"],
