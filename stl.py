@@ -8,9 +8,13 @@ same date, area and draw slot (verified 2026-12-26: PhilNews and The
 Summit Express matched on every Cebu/Mandaue/Lapu-Lapu/Davao slot for
 Dec 25 and Dec 26; LottoResulta and PCSO Lotto Hub matched on the other
 Visayas/Mindanao areas). Luzon/NCR Pares numbers are deliberately NOT
-published: the only all-area collectors found share one upstream dataset
-(their Dec 24, 2026 Luzon board was Dec 23 carried forward, 55/65 areas
-identical), so they are one source, not two.
+published from those all-area collectors (one shared upstream dataset).
+Luzon Pares for Batangas/Laguna/Quezon/Cavite IS published since
+2026-12-27: stlupdate.com (dated archive rows) and stlpacode.online
+(same-day board) are independent collectors and matched on every
+Dec 26, 2026 slot (Batangas 08-21/39-17/36-29, Quezon 33-04/26-27/
+26-25, Cavite 24-23/03-28/23-23; Laguna no draw, both agree), also
+matching operator Facebook posts. Same >=2-vote rule per slot.
 
 data/stl.json is the archive. update_data() (called from update.py on
 every pipeline run) fetches today + yesterday, cross-checks, and merges
@@ -47,9 +51,14 @@ AREAS = [
     ("general-santos", "General Santos", "Mindanao", ("10:30 AM", "3:00 PM", "7:30 PM")),
     ("sarangani", "Sarangani Province", "Mindanao", ("10:30 AM", "3:00 PM", "8:00 PM")),
     ("surigao-del-norte", "Surigao del Norte", "Mindanao", ("10:30 AM", "3:00 PM", "8:00 PM")),
+    ("batangas", "Batangas (Pares)", "Luzon", ("12:00 PM", "4:30 PM", "8:30 PM")),
+    ("laguna", "Laguna (Pares)", "Luzon", ("12:00 PM", "5:00 PM", "9:00 PM")),
+    ("quezon", "Quezon (Pares)", "Luzon", ("12:00 PM", "4:30 PM", "8:30 PM")),
+    ("cavite", "Cavite (Pares)", "Luzon", ("11:00 AM", "4:00 PM", "8:00 PM")),
 ]
+LUZON = ("batangas", "laguna", "quezon", "cavite")
 AREA_BY_SLUG = {a[0]: a for a in AREAS}
-SOURCES = ("PhilNews", "The Summit Express", "LottoResulta", "PCSO Lotto Hub", "STLResult")
+SOURCES = ("PhilNews", "The Summit Express", "LottoResulta", "PCSO Lotto Hub", "STLResult", "STLUpdate", "STLPacode")
 
 
 def load():
@@ -261,9 +270,49 @@ def fetch_stlresult(day):
     return out
 
 
+def _pares(a, b):
+    a, b = int(a), int(b)
+    return "{:02d}-{:02d}".format(a, b) if 1 <= a <= 40 and 1 <= b <= 40 else None
+
+
+def fetch_stlupdate(day):
+    """Luzon Pares dated archive rows (stlupdate.com), exact date only."""
+    out = {}
+    for slug in LUZON:
+        page = _fetch("https://stlupdate.com/stl-{}-result-today/".format(slug))
+        m = re.search(re.escape(day.isoformat()) + r"\s+\w+\s+"
+                      r"(\d{1,2})[\u2013-](\d{1,2})\s+(\d{1,2})[\u2013-](\d{1,2})\s+"
+                      r"(\d{1,2})[\u2013-](\d{1,2})",
+                      " ".join(_lines(page)))
+        if m:
+            g = m.groups()
+            out[slug] = [_pares(g[0], g[1]), _pares(g[2], g[3]), _pares(g[4], g[5])]
+    return out
+
+
+def fetch_stlpacode(day):
+    """Luzon Pares same-day board (stlpacode.online); date must match."""
+    if day != dt.datetime.now(PHT).date():
+        return {}
+    out = {}
+    for slug in LUZON:
+        page = _fetch("https://stlpacode.online/stl-results/{}".format(slug))
+        text = " ".join(_lines(page))
+        if day.strftime("%b") + str(day.day) not in text.replace(" ", "") and \
+                day.strftime("%b ") + str(day.day) not in text:
+            continue
+        m = re.search(r"Draw Results Today\s+(\d{1,2})x(\d{1,2})\s+"
+                      r"(\d{1,2})x(\d{1,2})\s+(\d{1,2})x(\d{1,2})", text)
+        if m:
+            g = m.groups()
+            out[slug] = [_pares(g[0], g[1]), _pares(g[2], g[3]), _pares(g[4], g[5])]
+    return out
+
+
 FETCHERS = [("PhilNews", fetch_philnews), ("The Summit Express", fetch_summit),
             ("LottoResulta", fetch_lottoresulta), ("PCSO Lotto Hub", fetch_hub),
-            ("STLResult", fetch_stlresult)]
+            ("STLResult", fetch_stlresult),
+            ("STLUpdate", fetch_stlupdate), ("STLPacode", fetch_stlpacode)]
 
 
 def verified_day(day):
@@ -366,14 +415,13 @@ def _faq(day_label):
          "Sarangani and Surigao del Norte at 10:30 AM, 3:00 PM and 8:00 PM, "
          "and General Santos at 10:30 AM, 3:00 PM and 7:30 PM. All times are "
          "Philippine time."),
-        ("Why is there no STL result for Pampanga, Batangas or Bulacan here?",
-         "Luzon and Metro Manila STL draws are run and posted by each local "
-         "operator on its own page, and PCSO publishes no collected national "
-         "STL board. The all-area lists we checked trace back to a single "
-         "shared dataset, so there is no second source to verify Luzon "
-         "numbers against; rather than guess, this page publishes only the "
-         "Visayas and Mindanao areas that two independent sources agree on. "
-         "Check your Luzon operator's own page or your outlet for those draws."),
+        ("Which Luzon STL areas are published here?",
+         "Batangas, Laguna, Quezon and Cavite Pares (two numbers from 1 to "
+         "40), because two independent collectors report those provinces "
+         "and a slot is shown only when both agree. Other Luzon and Metro "
+         "Manila areas are posted only on each operator's own page with no "
+         "second source to verify against, so they are not published here; "
+         "check your operator's page or your outlet for those draws."),
         ("Is STL the same as Swertres?",
          "No. Swertres is the national 3D Lotto drawn by PCSO at 2:00 PM, "
          "5:00 PM and 9:00 PM for the whole country. STL Swer3 is also three "

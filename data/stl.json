@@ -57,6 +57,11 @@
   },
   "2026-12-26": {
    "areas": {
+    "batangas": [
+     "08-21",
+     "39-17",
+     "36-29"
+    ],
     "bohol": [
      "7-3-6",
      null,
@@ -71,6 +76,11 @@
      "4-7-7",
      "5-3-2",
      "3-1-0"
+    ],
+    "cavite": [
+     "24-23",
+     "03-28",
+     "23-23"
     ],
     "cebu-city": [
      "3-2-5",
@@ -117,6 +127,11 @@
      null,
      null
     ],
+    "quezon": [
+     "33-04",
+     "26-27",
+     "26-25"
+    ],
     "sarangani": [
      "3-6-1",
      null,
@@ -132,7 +147,9 @@
     "LottoResulta",
     "PCSO Lotto Hub",
     "PhilNews",
+    "STLPacode",
     "STLResult",
+    "STLUpdate",
     "The Summit Express"
    ]
   }
