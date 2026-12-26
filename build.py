@@ -377,6 +377,7 @@ def footer():
         '        <li><a href="/pcso-lotto-results-yesterday/">Results yesterday</a></li>\n'
         '        <li><a href="/stl-result-today/">STL result today</a></li>\n'
         '        <li><a href="/stl-result-yesterday/">STL result yesterday</a></li>\n'
+        '        <li><a href="/stl-result-history/">STL result history</a></li>\n'
         '        <li><a href="/swertres-hearing-today/">Swertres hearing today</a></li>\n'
         '        <li><a href="/ez2-hearing-today/">EZ2 hearing today</a></li>\n'
         '        <li><a href="/lotto-hearing-today/">Lotto hearing today</a></li>\n'
@@ -760,24 +761,56 @@ def shell(path, title, desc, body, schemas=None, crumbs=None, og_type="website",
     # Contextual draw-hub links (2026-12-25 inlink audit: homepage had
     # 0 body source pages, /5pm/ 7 and /9pm/ 16 total vs /2pm/ 395 --
     # footer-only. Varied anchors, self-link excluded.)
+    # 2026-12-27 audit (406 sitemap pages): yesterday/STL/hearing/
+    # schedule hubs had 0-3 contextual source pages (footer only) and
+    # /stl-result-history/ only 2 inbound. Pool widened to 12 hubs;
+    # each page links a rotating window of 4, so every hub earns
+    # contextual links from roughly a third of the site.
     _hubs = [
-        ("/", ["today's PCSO lotto results", "Swertres and PCSO results today",
-               "the latest PCSO draws"]),
         ("/pcso-lotto-results-today/",
          ["all PCSO lotto results today", "every game and draw today",
           "the full results board for today"]),
+        ("/pcso-lotto-results-yesterday/",
+         ["PCSO lotto results yesterday", "yesterday's winning numbers",
+          "the full results board for yesterday"]),
+        ("/stl-result-today/",
+         ["the STL result today", "today's STL Pares and Swer3 results",
+          "STL results by province today"]),
+        ("/stl-result-yesterday/",
+         ["the STL result yesterday", "yesterday's STL results",
+          "STL Pares and Swer3 yesterday"]),
+        ("/swertres-hearing-today/",
+         ["Swertres hearing today", "today's Swertres hearing numbers",
+          "the Swertres hearing board"]),
+        ("/ez2-hearing-today/",
+         ["EZ2 hearing today", "today's EZ2 hearing numbers",
+          "the EZ2 hearing board"]),
+        ("/2pm-lotto-result-today/",
+         ["the 2PM lotto result today", "2PM Swertres and EZ2 results",
+          "today's midday PCSO draws"]),
         ("/5pm-lotto-result-today/",
          ["the 5PM lotto draw results", "5PM Swertres and EZ2 results",
           "today's 5PM PCSO draws"]),
         ("/9pm-lotto-result-today/",
          ["the 9PM lotto results", "9PM Swertres and EZ2 results",
           "tonight's 9PM PCSO draws"]),
+        ("/pcso-lotto-schedule/",
+         ["the PCSO lotto schedule", "draw days and times for every game",
+          "when each PCSO game draws"]),
+        ("/stl-result-history/",
+         ["STL result history", "past STL results by date",
+          "the STL results archive"]),
+        ("/lotto-hearing-today/",
+         ["lotto hearing today", "how hearing numbers work",
+          "the lotto hearing guide"]),
     ]
     _variant = sum(path.encode()) % 3
+    _start = sum(path.encode()) % len(_hubs)
+    _window = [_hubs[(_start + i) % len(_hubs)] for i in range(5)]
     _links = [
         '<a href="{}">{}</a>'.format(href, labels[_variant])
-        for href, labels in _hubs if href != path
-    ]
+        for href, labels in _window if href != path
+    ][:4]
     _hub_block = (
         '\n<div class="wrap"><section aria-label="Draw hubs">'
         "<p>Checking another draw? See " + ", ".join(_links[:-1])
