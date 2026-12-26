@@ -1772,12 +1772,33 @@ def build_game_yesterday(g):
         esc(g["name"]),
         game_links(g),
     )
+    # CTR title (2026-12-27 teardown: bpspin/lottoagad put the winning
+    # numbers in the yesterday title): numbers first-class, date kept,
+    # honest shown_day when the game did not draw yesterday.
     title = title_short(g) + " Result Yesterday"
     if shown_day:
         title += ", " + short_date(shown_day)
+    if day_rows:
+        if len(day_rows) == 1:
+            # label the slot for multi-draw games so a lone 2PM row in a
+            # lagging dataset never reads as the full day
+            slot = fmt_time(day_rows[0]["time"]).replace(":00 ", "") + " " if len(g["times"]) > 1 else ""
+            title += ": " + slot + "-".join(day_rows[0]["numbers"])
+        else:
+            slots = ", ".join(
+                "{} {}".format(fmt_time(r["time"]).replace(":00 ", ""), "-".join(r["numbers"]))
+                for r in reversed(day_rows)
+            )
+            short_day = short_date(shown_day).rsplit(", ", 1)[0]
+            title = g["short"].split(" (")[0] + " Yesterday " + short_day + ": " + slots
     desc = "{} result for {}: all draw slots with winning numbers, announced prizes and winner counts, published in Philippine time.".format(
         g["name"], short_date(shown_day) if shown_day else "yesterday"
     )
+    if day_rows:
+        desc = "{} winning numbers for {}: {}. Prizes and winner counts, Philippine time.".format(
+            g["name"], short_date(shown_day),
+            "; ".join("{} {}".format(fmt_time(r["time"]), "-".join(r["numbers"])) for r in day_rows),
+        )[:160]
     write_page(
         base,
         shell(base, title, desc[:160], body, schemas=[breadcrumb_schema(crumbs)], crumbs=crumbs,
@@ -2463,7 +2484,7 @@ def build_today_page():
         path,
         shell(
             path,
-            "PCSO Lotto Results Today: All Games, All Draws",
+            "PCSO Lotto Results Today, " + short_date(TODAY) + ": All Games",
             "All PCSO lotto results for today in Philippine time: Swertres, EZ2, 6/58, 6/55, 6/49, 6/45, 6/42, 6D and 4D, with prizes and winners. Fresh after each draw.",
             body,
             schemas=[breadcrumb_schema(crumbs)],
@@ -2521,7 +2542,7 @@ def build_yesterday_page():
         path,
         shell(
             path,
-            "PCSO Lotto Results Yesterday: All Draws",
+            "PCSO Lotto Results Yesterday, " + short_date(target) + ": All Draws",
             "Complete PCSO lotto results for {}: Swertres, EZ2, 6/58, 6/55, 6/49, 6/45 and 6/42, with prizes and winner counts, in Philippine time.".format(short_date(target)),
             body,
             schemas=[breadcrumb_schema(crumbs)],
