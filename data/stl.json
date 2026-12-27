@@ -158,27 +158,27 @@
     "bukidnon": [
      "1-9-5",
      "4-0-6",
-     null
+     "3-6-3"
     ],
     "cagayan-de-oro": [
      "5-3-6",
      "9-7-5",
-     null
+     "9-9-6"
     ],
     "cebu-city": [
      "9-0-0",
      "2-5-0",
-     null
+     "1-5-0"
     ],
     "cebu-province": [
      "0-4-1",
      "3-8-1",
-     null
+     "8-5-7"
     ],
     "davao-city": [
      "7-3-0",
      null,
-     null
+     "8-5-2"
     ],
     "davao-city-swer2": [
      "4-7",
@@ -188,27 +188,28 @@
     "general-santos": [
      "0-9-3",
      "1-9-7",
-     null
+     "0-2-7"
     ],
     "lapu-lapu-city": [
      "6-1-8",
      "4-3-6",
-     null
+     "2-7-6"
     ],
     "mandaue-city": [
      "8-5-7",
      "7-2-4",
-     null
+     "7-8-8"
     ],
     "misamis-oriental": [
      "2-4-5",
      "7-7-2",
-     null
+     "6-0-9"
     ]
    },
    "sources": [
     "LottoResulta",
     "PhilNews",
+    "STLPacode",
     "STLResult",
     "The Summit Express"
    ]
