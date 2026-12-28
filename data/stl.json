@@ -234,6 +234,66 @@
     "STLUpdate",
     "The Summit Express"
    ]
+  },
+  "2026-12-28": {
+   "areas": {
+    "bukidnon": [
+     null,
+     "6-2-9",
+     null
+    ],
+    "cagayan-de-oro": [
+     null,
+     "2-1-4",
+     null
+    ],
+    "cebu-city": [
+     "2-3-0",
+     "3-0-9",
+     null
+    ],
+    "cebu-province": [
+     "0-1-2",
+     "9-4-7",
+     null
+    ],
+    "davao-city": [
+     "5-9-6",
+     null,
+     null
+    ],
+    "davao-city-swer2": [
+     "6-9",
+     null,
+     null
+    ],
+    "general-santos": [
+     null,
+     "9-3-9",
+     null
+    ],
+    "lapu-lapu-city": [
+     "0-7-6",
+     "0-7-6",
+     null
+    ],
+    "mandaue-city": [
+     "6-2-2",
+     "2-4-6",
+     null
+    ],
+    "misamis-oriental": [
+     null,
+     "2-7-2",
+     null
+    ]
+   },
+   "sources": [
+    "LottoResulta",
+    "PhilNews",
+    "STLResult",
+    "The Summit Express"
+   ]
   }
  }
 }
