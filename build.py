@@ -726,6 +726,9 @@ def shell(path, title, desc, body, schemas=None, crumbs=None, og_type="website",
         '<meta charset="utf-8">\n'
         '<script async src="https://www.googletagmanager.com/gtag/js?id=G-FWE6886PKG"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","G-FWE6886PKG");</script>\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        '<meta name="robots" content="'
+        + ("noindex, follow" if path == "/404.html" else "index, follow")
+        + '">\n'
         "<title>" + esc(title) + "</title>\n"
         '<meta name="description" content="' + esc(desc) + '">\n'
         '<link rel="canonical" href="' + canonical + '">\n'
