@@ -298,30 +298,40 @@
   },
   "2026-12-29": {
    "areas": {
+    "batangas": [
+     "15-25",
+     "27-17",
+     "20-12"
+    ],
     "bukidnon": [
      "2-4-9",
      "6-2-1",
-     null
+     "2-6-0"
     ],
     "cagayan-de-oro": [
      "0-5-0",
      "8-3-2",
-     null
+     "6-7-8"
+    ],
+    "cavite": [
+     "29-20",
+     "07-40",
+     "37-08"
     ],
     "cebu-city": [
      "2-0-7",
      "6-5-8",
-     null
+     "2-1-9"
     ],
     "cebu-province": [
      "2-2-9",
      "8-0-0",
-     null
+     "1-4-5"
     ],
     "davao-city": [
      "2-2-2",
      null,
-     null
+     "1-3-4"
     ],
     "davao-city-swer2": [
      "7-0",
@@ -331,28 +341,40 @@
     "general-santos": [
      "3-2-9",
      "3-4-1",
-     null
+     "1-4-6"
+    ],
+    "laguna": [
+     "33-33",
+     "34-35",
+     "36-27"
     ],
     "lapu-lapu-city": [
      "2-9-7",
      "8-7-4",
-     null
+     "8-5-3"
     ],
     "mandaue-city": [
      "8-0-7",
      "8-6-9",
-     null
+     "1-4-3"
     ],
     "misamis-oriental": [
      "6-1-1",
      "7-8-4",
-     null
+     "7-0-8"
+    ],
+    "quezon": [
+     "20-14",
+     "27-12",
+     "09-01"
     ]
    },
    "sources": [
     "LottoResulta",
     "PhilNews",
+    "STLPacode",
     "STLResult",
+    "STLUpdate",
     "The Summit Express"
    ]
   }
