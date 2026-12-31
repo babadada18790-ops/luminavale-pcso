@@ -487,6 +487,11 @@
      null,
      null
     ],
+    "davao-city-swer2": [
+     "6-8",
+     null,
+     null
+    ],
     "general-santos": [
      "9-8-7",
      "7-6-0",
@@ -511,7 +516,8 @@
    "sources": [
     "LottoResulta",
     "PhilNews",
-    "STLResult"
+    "STLResult",
+    "The Summit Express"
    ]
   }
  }
