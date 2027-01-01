@@ -519,6 +519,29 @@
     "STLResult",
     "The Summit Express"
    ]
+  },
+  "2027-01-01": {
+   "areas": {
+    "cebu-city": [
+     "3-1-5",
+     "7-1-5",
+     "1-8-2"
+    ],
+    "cebu-province": [
+     "9-8-6",
+     "7-5-9",
+     null
+    ],
+    "mandaue-city": [
+     "4-6-8",
+     "4-8-9",
+     null
+    ]
+   },
+   "sources": [
+    "PhilNews",
+    "STLResult"
+   ]
   }
  }
 }
