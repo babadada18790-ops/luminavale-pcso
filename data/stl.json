@@ -542,6 +542,55 @@
     "PhilNews",
     "STLResult"
    ]
+  },
+  "2027-01-02": {
+   "areas": {
+    "bukidnon": [
+     "7-8-5",
+     "4-8-7",
+     null
+    ],
+    "cagayan-de-oro": [
+     "3-7-0",
+     "0-2-3",
+     null
+    ],
+    "cebu-city": [
+     "8-6-4",
+     "5-4-2",
+     null
+    ],
+    "cebu-province": [
+     "7-7-9",
+     "2-9-1",
+     null
+    ],
+    "general-santos": [
+     "6-6-4",
+     "3-7-7",
+     null
+    ],
+    "lapu-lapu-city": [
+     "6-0-1",
+     "8-6-2",
+     null
+    ],
+    "mandaue-city": [
+     "3-0-1",
+     "9-3-5",
+     null
+    ],
+    "misamis-oriental": [
+     "6-6-3",
+     null,
+     null
+    ]
+   },
+   "sources": [
+    "LottoResulta",
+    "PhilNews",
+    "STLResult"
+   ]
   }
  }
 }
